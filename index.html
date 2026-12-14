@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIARD · Manual en vivo</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  body { background: var(--background); }
+  .g-wrap { max-width: 1840px; margin: 0 auto; padding: 40px 40px 96px; }
+  .g-head { display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
+  .g-brand { display: flex; align-items: center; gap: 12px; }
+  .g-brand .lk-m svg { height: 34px; width: auto; display: block; } .g-brand .lk-w svg { height: 26px; width: auto; display: block; }
+  .g-head h1 { margin: 0; font-size: 2.25rem; letter-spacing: -0.03em; }
+  .g-head p { margin: 0; max-width: 980px; color: var(--muted-foreground); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--border); font-size: .778rem; }
+  .g-nav { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: 0; z-index: 10; padding: 12px 0; background: var(--background); }
+  .g-nav a { padding: 7px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--border); color: var(--foreground); text-decoration: none; font-size: .833rem; font-weight: 500; }
+  .g-nav a:hover { border-color: var(--primary); color: var(--primary); }
+  section.g-sec { padding: 44px 0 8px; scroll-margin-top: 64px; }
+  .g-sec h2 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -0.02em; }
+  .g-sec .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .g-sec .chip { font-size: .722rem; }
+  .g-sec .rules { max-width: 1100px; margin: 0; padding-left: 20px; color: var(--foreground); font-size: .889rem; }
+  .g-sec .rules li { margin: 3px 0; }
+  .states { margin: 12px 0 0; font-size: .833rem; color: var(--muted-foreground); }
+  .states a { color: var(--primary); margin-right: 10px; white-space: nowrap; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px 28px; margin-top: 24px; }
+  figure { margin: 0; width: 864px; }
+  .desk { width: 864px; background: #0f172a; border-radius: 18px; padding: 30px 12px 12px; position: relative; box-shadow: 0 30px 60px -40px rgba(0,30,80,.6); }
+  .desk::before { content: ''; position: absolute; top: 11px; left: 16px; width: 9px; height: 9px; border-radius: 50%; background: #f87171; box-shadow: 15px 0 0 #fbbf24, 30px 0 0 #34d399; }
+  .vp { width: 840px; height: 580px; overflow: hidden; border-radius: 8px; background: #fff; }
+  .vp iframe { width: 1440px; height: 994px; border: 0; transform: scale(.5834); transform-origin: 0 0; display: block; }
+  figcaption { margin-top: 10px; font-size: .833rem; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  figcaption a { color: var(--primary); font-weight: 500; }
+  figcaption small { flex-basis: 100%; color: var(--muted-foreground); font-weight: 400; font-size: .778rem; }
+  .video { margin-top: 20px; max-width: 864px; border-radius: 18px; overflow: hidden; background: #000; }
+  .video video { width: 100%; display: block; }
+  .g-foot { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--border); font-size: .778rem; color: var(--muted-foreground); }
+  body.full .vp { height: auto; }
+  body.bare .g-head, body.bare .g-nav, body.bare .g-foot { display: none; }
+  body.bare section.g-sec { padding-top: 0; }
+</style>
+</head>
+<body>
+<div class="g-wrap">
+  <header class="g-head">
+    <div class="g-brand"><span class="lk-m" id="mk"></span><span class="lk-w" id="wd"></span></div>
+    <h1>LIARD · Manual en vivo</h1>
+    <p>Cada pantalla de la aplicación, para cada rol, en una réplica que se puede tocar: pestañas, diálogos, validaciones, filtros y estados. Sigue el orden del Manual de Usuario. Tocá «abrir» para recorrer una pantalla a tamaño real; desde ahí los botones llevan a la pantalla siguiente, del pedido del ingeniero a la respuesta del proveedor.</p>
+    <div class="row wrap"><span class="pill"><span data-i="info"></span>Datos de ejemplo: empresas, personas, CUIT, correos y precios son inventados.</span><span class="pill"><span data-i="maximize"></span>Escritorio, 1440 × 994</span></div>
+  </header>
+  <nav class="g-nav" id="nav" aria-label="Secciones"></nav>
+
+  <section class="g-sec" id="publico" data-video="">
+    <h2>1 · Inicio y páginas públicas</h2>
+    <div class="chips"><span class="chip">Sin sesión</span></div>
+    <ul class="rules"><li>La portada cambia entre ingenieros y proveedores; cada uno tiene su página, más Funciones, Business y Precios.</li><li>Precios muestra los planes de ingeniero (Individual, Pro), Business por asiento y el de proveedores. El pago no está integrado: los precios son de ejemplo.</li><li>Los textos legales (términos, privacidad, cookies, arrepentimiento y baja) están siempre a mano en el pie.</li></ul>
+    <p class="states">Estados: <a href="d-inicio.html?producto=proveedores" target="_blank">portada para proveedores</a><a href="d-precios.html?tab=business" target="_blank">precios Business</a><a href="d-precios.html?tab=proveedores" target="_blank">precios proveedores</a><a href="d-legal.html?doc=privacidad" target="_blank">privacidad</a><a href="d-legal.html?doc=arrepentimiento" target="_blank">arrepentimiento</a></p>
+    <div class="frames" data-frames="
+      d|d-inicio.html|Inicio|Portada con el producto para ingenieros.
+      d|d-ingenieros.html|Para ingenieros|
+      d|d-proveedores-landing.html|Para proveedores|
+      d|d-funciones.html|Funciones|
+      d|d-business.html|Business|Equipos con roles y un administrador que paga.
+      d|d-precios.html|Precios|Pestañas por tipo de plan.
+      d|d-legal.html?doc=terminos|Términos y condiciones|
+      d|d-404.html|Página no encontrada|"></div>
+  </section>
+
+  <section class="g-sec" id="acceso" data-video="">
+    <h2>2 · Acceso al sistema</h2>
+    <div class="chips"><span class="chip">Manual 2.2 a 2.6</span></div>
+    <ul class="rules"><li>La cuenta se crea con correo o con Google. El rol (ingeniero o proveedor) se elige una sola vez y no se cambia después.</li><li>El perfil se completa en pasos; el proveedor carga además sus datos de venta.</li><li>Si la cuenta tiene verificación en dos pasos, después de la contraseña se pide el código de la app.</li><li>Una invitación sirve una sola vez y vence a los 7 días.</li></ul>
+    <p class="states">Estados: <a href="d-login.html?estado=error" target="_blank">contraseña incorrecta</a><a href="d-login.html?paso=2fa" target="_blank">código de dos pasos</a><a href="d-login.html?estado=google-no-disponible" target="_blank">Google no disponible</a><a href="d-registro.html?dialogo=terminos" target="_blank">términos</a><a href="d-rol.html?dialogo=confirmar" target="_blank">confirmar rol</a><a href="d-perfil.html?rol=proveedor" target="_blank">perfil del proveedor</a><a href="d-olvide.html?estado=enviado" target="_blank">correo enviado</a><a href="d-reset.html?estado=vencido" target="_blank">enlace vencido</a><a href="d-confirmar-email.html?estado=en-uso" target="_blank">correo en uso</a><a href="d-invitacion.html?estado=vencida" target="_blank">invitación vencida</a><a href="d-invitacion.html?estado=otra-cuenta" target="_blank">invitación de otra cuenta</a></p>
+    <div class="frames" data-frames="
+      d|d-registro.html|Crear cuenta|Correo y contraseña con sus reglas, o Google.
+      d|d-rol.html|Elegir el rol|Ingeniero o proveedor, una sola vez.
+      d|d-perfil.html|Completar el perfil|Paso a paso.
+      d|d-login.html|Iniciar sesión|
+      d|d-olvide.html|Recuperar la contraseña|
+      d|d-reset.html|Contraseña nueva|
+      d|d-confirmar-email.html|Confirmar el correo|
+      d|d-invitacion.html|Aceptar una invitación|"></div>
+  </section>
+
+  <section class="g-sec" id="proyectos" data-video="">
+    <h2>3 · Proyectos</h2>
+    <div class="chips"><span class="chip">Ingeniero</span><span class="chip">Manual 3.1 a 3.5 y 3.11</span></div>
+    <ul class="rules"><li>Cada proyecto es una obra y pasa por seis etapas, siempre visibles arriba: Planos, Revisión, Armado del BOM, Cotización, Pedido y Presupuesto.</li><li>La tabla de referencia es opcional: sin ella los planos se procesan con los nombres estándar.</li><li>Los planos se suben en DXF, DWG o PDF; un archivo con varios tableros se recorta en tableros antes de procesar.</li><li>Procesar usa IA y consume el tope mensual del espacio. El procesamiento va en cola: se puede cerrar la página.</li><li>Un proyecto borrado va a la papelera y se restaura durante 30 días. El proyecto de ejemplo es de solo lectura.</li></ul>
+    <p class="states">Estados: <a href="d-proyectos.html?estado=vacio" target="_blank">sin proyectos</a><a href="d-proyectos.html?dialogo=nuevo-proyecto" target="_blank">nuevo proyecto</a><a href="d-proyecto.html?estado=nuevo" target="_blank">proyecto recién creado</a><a href="d-proyecto.html?estado=procesando" target="_blank">procesando</a><a href="d-proyecto.html?estado=error" target="_blank">plano con error</a><a href="d-proyecto.html?estado=ia-agotada" target="_blank">tope de IA alcanzado</a><a href="d-proyecto.html?dialogo=recortar" target="_blank">recortar tableros</a><a href="d-proyecto.html?ejemplo=1" target="_blank">proyecto de ejemplo</a><a href="d-papelera.html?estado=vacia" target="_blank">papelera vacía</a></p>
+    <div class="frames" data-frames="
+      d|d-proyectos.html|Mis proyectos|Tarjetas con su etapa; búsqueda y filtros.
+      d|d-proyecto.html|Detalle del proyecto|Tabla de referencia, planos y BOM del proyecto.
+      d|d-proyecto.html?dialogo=recortar|Recortar tableros|Un archivo con varios tableros.
+      d|d-papelera.html|Papelera|Restaurar dentro de los 30 días."></div>
+  </section>
+
+  <section class="g-sec" id="revision" data-video="">
+    <h2>4 · Revisión de planos</h2>
+    <div class="chips"><span class="chip">Ingeniero</span><span class="chip">Manual 3.6</span></div>
+    <ul class="rules"><li>Las detecciones se ven sobre el plano con un recuadro; el color dice la confianza: alta, media o baja.</li><li>Los símbolos sin resolver se asignan a un componente o se descartan; lo que no se detectó se marca a mano dibujando un recuadro.</li><li>Las repeticiones en la obra multiplican las cantidades de ese tablero.</li><li>Un plano queda revisado cuando no le queda nada pendiente.</li></ul>
+    <p class="states">Estados: <a href="d-plano.html?estado=procesando" target="_blank">procesando</a><a href="d-plano.html?estado=error" target="_blank">error</a><a href="d-plano.html?dialogo=marcar" target="_blank">marcar componente</a><a href="d-editor-bom.html?estado=vacio" target="_blank">BOM vacío</a></p>
+    <div class="frames" data-frames="
+      d|d-plano.html|Revisar un plano|Visor CAD, detecciones y símbolos sin resolver.
+      d|d-plano.html?dialogo=marcar|Marcar un componente|Lo que el detector no encontró.
+      d|d-plano.html?estado=error|Plano con error|El motivo y Reintentar.
+      d|d-editor-bom.html?cambios=1|Editor del BOM del plano|Cantidades, líneas agregadas y deshacer."></div>
+  </section>
+
+  <section class="g-sec" id="armado" data-video="">
+    <h2>5 · Armado del BOM</h2>
+    <div class="chips"><span class="chip">Ingeniero</span><span class="chip">Manual 3.7</span></div>
+    <ul class="rules"><li>El BOM del proyecto suma los materiales de todos los planos. Antes de cotizar hay que completarlo.</li><li>Identificar y completar: cada texto del plano pasa a ser un componente base con todos sus atributos; un texto repetido se resuelve una sola vez.</li><li>Alternativas (opcional): un respaldo por línea, por si un proveedor no tiene el original.</li><li>BOM final: se revisa tablero por tablero, se exporta en CSV y se pide la cotización.</li></ul>
+    <p class="states">Estados: <a href="d-armado.html?paso=alternativas&amp;estado=ia-no-disponible" target="_blank">IA no disponible</a></p>
+    <div class="frames" data-frames="
+      d|d-armado.html|Identificar y completar|Líneas con aviso, marca y gama en lote.
+      d|d-armado.html?paso=alternativas|Alternativas|LIARD propone una equivalente por línea.
+      d|d-armado.html?paso=final|BOM final|Por tablero o por material.
+      d|d-armado.html?paso=alternativas&amp;estado=ia-no-disponible|Alternativas sin IA|Se definen a mano."></div>
+  </section>
+
+  <section class="g-sec" id="cotizacion" data-video="">
+    <h2>6 · Cotización</h2>
+    <div class="chips"><span class="chip">Ingeniero</span><span class="chip">Manual 3.8</span></div>
+    <ul class="rules"><li>La matriz muestra, por línea, el precio de cada proveedor cuyo catálogo tiene ese producto vinculado. No se compara texto: cuentan el componente base y sus atributos requeridos.</li><li>Se empieza con «Más barato por línea» o «Todo a un proveedor», y cualquier línea se cambia a mano tocando un precio.</li><li>Una línea sin ofertas es una que ningún proveedor tiene vinculada, o cuya marca está bloqueada.</li><li>Se pide el original; si un proveedor rechaza una línea, sale sola su respaldo.</li></ul>
+    <p class="states">Estados: <a href="d-cotizacion.html?bom=alternativo" target="_blank">BOM alternativo</a><a href="d-cotizacion.html?estado=sin-ofertas" target="_blank">sin ofertas</a><a href="d-comparacion.html?estado=sin-respaldos" target="_blank">sin respaldos</a><a href="d-oferta.html?estado=no-encontrada" target="_blank">oferta no encontrada</a></p>
+    <div class="frames" data-frames="
+      d|d-cotizacion.html|Matriz de cotización|Tocá un precio para asignar la línea.
+      d|d-comparacion.html|Original y respaldo|Línea por línea o totales.
+      d|d-ofertas-material.html|Ofertas de un material|Elegir proveedor por precio o plazo.
+      d|d-oferta.html|Oferta de un proveedor|Lo que cotiza y lo que no."></div>
+  </section>
+
+  <section class="g-sec" id="pedidos" data-video="">
+    <h2>7 · Pedidos y presupuesto</h2>
+    <div class="chips"><span class="chip">Ingeniero</span><span class="chip">Manual 3.8 a 3.10</span></div>
+    <ul class="rules"><li>Confirmar el pedido genera uno por proveedor; cada uno recibe solo sus líneas y un aviso por correo. El pedido no implica un pago.</li><li>En Pedidos, «Te toca a vos» junta las ofertas que esperan tu decisión: cada línea se acepta o se rechaza, y después se confirma.</li><li>Al aceptar, el proveedor ve tus datos de contacto para coordinar la entrega.</li><li>El presupuesto suma lo aceptado, la mano de obra, los materiales menores, los servicios, las contingencias y el margen, con IVA; se exporta a Excel.</li></ul>
+    <p class="states">Estados: <a href="d-pedidos.html?estado=vacio" target="_blank">sin pedidos</a><a href="d-pedido-proveedores.html?proveedor=patagonica" target="_blank">esperando oferta</a><a href="d-pedido-proveedores.html?proveedor=litoral&amp;estado=accepted" target="_blank">aceptado</a><a href="d-pedido-enviado.html?estado=error" target="_blank">error al recuperar</a><a href="d-presupuesto.html?estado=vacio" target="_blank">presupuesto vacío</a></p>
+    <div class="frames" data-frames="
+      d|d-cotizacion.html?dialogo=emitir|Emitir solicitud a proveedores|Qué recibe cada uno.
+      d|d-pedido-enviado.html|Pedidos enviados|
+      d|d-pedidos.html|Mis pedidos|Por obra y por proveedor.
+      d|d-pedido-proveedores.html?proveedor=litoral|Decidir una oferta|Aceptar o rechazar cada línea.
+      d|d-presupuesto.html|Presupuesto final|Los montos se recalculan al escribir."></div>
+  </section>
+
+  <section class="g-sec" id="proveedor" data-video="">
+    <h2>8 · Proveedor</h2>
+    <div class="chips"><span class="chip">Proveedor</span><span class="chip">Manual 4</span></div>
+    <ul class="rules"><li>Primeros pasos: completar el perfil de venta, cargar la lista de precios, vincular los productos y responder la primera solicitud.</li><li>La planilla se lee, se revisa (hoja, encabezados, formato numérico, columnas y reglas) y recién al confirmar cambian los precios que ven los ingenieros.</li><li>Un producto entra en las cotizaciones solo si está vinculado a un componente base con sus atributos completos.</li><li>Cada línea de una solicitud se cotiza o no; se puede guardar borrador. Al ganar, se habilita el contacto del cliente.</li><li>Cada solicitud recibida es un lead, se responda o no; los primeros del mes no tienen cargo.</li></ul>
+    <p class="states">Estados: <a href="d-prov-solicitudes.html?pestana=ganadas" target="_blank">ganadas</a><a href="d-prov-solicitudes.html?estado=vacio" target="_blank">bandeja vacía</a><a href="d-prov-solicitud.html?estado=enviada" target="_blank">oferta enviada</a><a href="d-prov-solicitud.html?dialogo=rechazar" target="_blank">rechazar solicitud</a><a href="d-prov-contacto.html?estado=no-habilitado" target="_blank">contacto no habilitado</a><a href="d-prov-productos.html?dialogo=agregar" target="_blank">agregar producto</a><a href="d-prov-productos.html?estado=vacio" target="_blank">catálogo vacío</a><a href="d-prov-lista-precios.html?estado=leyendo" target="_blank">leyendo planilla</a><a href="d-prov-lista-precios.html?estado=error" target="_blank">planilla ilegible</a><a href="d-prov-lista-precios.html?paso=confirmar&amp;estado=ia-no-disponible" target="_blank">IA no disponible</a><a href="d-prov-lista-precios.html?paso=resultado" target="_blank">resultado</a><a href="d-prov-vinculacion.html?estado=leyendo" target="_blank">leyendo catálogo</a><a href="d-prov-leads.html?estado=vacio" target="_blank">sin leads</a></p>
+    <div class="frames" data-frames="
+      d|d-dashboard.html?rol=proveedor|Dashboard del proveedor|
+      d|d-prov-solicitudes.html|Bandeja de solicitudes|Seis etapas, con lo que vence primero arriba.
+      d|d-prov-solicitud.html|Responder una solicitud|Cotizo o no cotizo, por línea.
+      d|d-prov-solicitud.html?estado=aceptada|Solicitud ganada|
+      d|d-prov-contacto.html|Contacto del cliente|
+      d|d-prov-productos.html|Mis productos|
+      d|d-prov-lista-precios.html?paso=revisar|Lista de precios: revisar la lectura|
+      d|d-prov-vinculacion.html|Vinculación de catálogo|
+      d|d-prov-leads.html|Leads y facturación|
+      d|d-cuenta.html?seccion=preferencias&amp;rol=proveedor|Perfil de venta|En Mi cuenta, pestaña Preferencias."></div>
+  </section>
+
+  <section class="g-sec" id="organizacion" data-video="">
+    <h2>9 · Organización</h2>
+    <div class="chips"><span class="chip">Dueño y administradores</span><span class="chip">Manual 5</span></div>
+    <ul class="rules"><li>Una organización es el espacio compartido de una empresa; cada cuenta tiene además su espacio personal. Una cuenta pertenece a una sola organización.</li><li>Se suma gente con invitación (un solo uso, vence a los 7 días) o creándole la cuenta, con un rol y los proyectos que ve.</li><li>Roles de fábrica: Dueño, Administrador y Miembro; solo un dueño crea y edita roles. Qué proyectos ve cada uno se decide en Accesos.</li><li>La auditoría guarda quién cambió roles, accesos, límites y proyectos. El plan y el tope de IA son por organización.</li></ul>
+    <p class="states">Estados: <a href="d-equipo.html?dialogo=sumar" target="_blank">sumar a alguien</a><a href="d-equipo.html?seccion=accesos" target="_blank">accesos</a><a href="d-equipo.html?seccion=auditoria" target="_blank">auditoría</a><a href="d-equipo.html?seccion=ajustes" target="_blank">ajustes</a><a href="d-equipo.html?estado=sin-organizacion" target="_blank">espacio personal</a><a href="d-equipo.html?rol=proveedor" target="_blank">equipo del proveedor</a><a href="d-rol-editor.html" target="_blank">nuevo rol</a><a href="d-dashboard.html?estado=vacio" target="_blank">dashboard vacío</a><a href="d-comparar.html?estado=sin-permiso" target="_blank">comparar sin permiso</a><a href="d-proyectos.html?dialogo=crear-org" target="_blank">crear organización</a></p>
+    <div class="frames" data-frames="
+      d|d-equipo.html|Miembros|Invitaciones pendientes y filtros por rol.
+      d|d-equipo.html?seccion=roles|Roles y permisos|
+      d|d-rol-editor.html?modo=editar|Editar un rol|
+      d|d-miembro.html?m=3|Ficha de un miembro|
+      d|d-dashboard.html|Dashboard del equipo|Personalizable.
+      d|d-comparar.html|Comparar miembros|"></div>
+  </section>
+
+  <section class="g-sec" id="cuenta" data-video="">
+    <h2>10 · Mi cuenta</h2>
+    <div class="chips"><span class="chip">Todos los roles</span><span class="chip">Manual 6</span></div>
+    <ul class="rules"><li>Las pestañas son las mismas para todos, salvo Marcas (ingeniero), que en el proveedor es Preferencias.</li><li>Al llegar al tope de IA, lo procesado se conserva pero no se procesa nada nuevo con IA hasta el mes siguiente o hasta subir el tope.</li><li>La verificación en dos pasos se activa con una app de autenticación y deja códigos de recuperación que se muestran una sola vez.</li><li>El cambio de correo se hace recién cuando se abre el enlace que llega al correo nuevo.</li></ul>
+    <p class="states">Estados: <a href="d-cuenta.html?seccion=consumo-ia&amp;estado=tope-alcanzado" target="_blank">tope alcanzado</a><a href="d-cuenta.html?seccion=seguridad&amp;estado=2fa-activa" target="_blank">dos pasos activa</a><a href="d-cuenta.html?seccion=plan&amp;rol=proveedor" target="_blank">plan del proveedor</a><a href="d-cuenta.html?seccion=empresa" target="_blank">empresa</a><a href="d-cuenta.html?seccion=notificaciones" target="_blank">notificaciones</a></p>
+    <div class="frames" data-frames="
+      d|d-cuenta.html|Perfil|
+      d|d-cuenta.html?seccion=marcas|Marcas preferidas y bloqueadas|
+      d|d-cuenta.html?seccion=consumo-ia|Consumo de IA|Gasto, tope y aviso.
+      d|d-cuenta.html?seccion=plan|Plan|
+      d|d-cuenta.html?seccion=seguridad|Seguridad|
+      d|d-cuenta.html?seccion=seguridad&amp;dialogo=2fa|Activar la verificación en dos pasos|"></div>
+  </section>
+
+  <section class="g-sec" id="admin" data-video="">
+    <h2>11 · Administración de plataforma</h2>
+    <div class="chips"><span class="chip">Solo el equipo de LIARD</span><span class="chip">Fuera del Manual de Usuario</span></div>
+    <ul class="rules"><li>Lo ve solo un administrador de plataforma con verificación en dos pasos; para cualquier otra cuenta, la ruta no existe.</li><li>Cada acción pide un motivo y queda registrada con quién la hizo; si otro cambió algo mientras mirabas, la acción se rechaza y hay que recargar.</li><li>Modelos: una versión registrada nunca se borra; promover mueve el puntero de producción y antes el detector prueba los pesos.</li><li>Autoentrenamiento: los lotes se arman con etiquetas aceptadas y con consentimiento; las alarmas frenan el ciclo hasta reanudar.</li></ul>
+    <p class="states">Estados: <a href="d-admin-modelos.html?estado=conflicto" target="_blank">modelos: conflicto</a><a href="d-admin-modelos.html?estado=sin-token" target="_blank">sin token</a><a href="d-admin-modelos.html?estado=detector-no-responde" target="_blank">detector no responde</a><a href="d-admin-modelos.html?estado=imagen" target="_blank">modelo de la imagen</a><a href="d-admin-topes.html?estado=conflicto" target="_blank">topes: conflicto</a><a href="d-admin-ciclo.html?estado=pausado" target="_blank">ciclo pausado</a><a href="d-admin-ciclo.html?estado=corriendo" target="_blank">corrida en curso</a><a href="d-admin-lote.html?estado=entrenando" target="_blank">lote entrenando</a><a href="d-admin-lote.html?estado=rechazado" target="_blank">lote rechazado</a><a href="d-admin-alarmas.html?estado=sin-alarmas" target="_blank">sin alarmas</a></p>
+    <div class="frames" data-frames="
+      d|d-admin-administradores.html|Administradores|
+      d|d-admin-modelos.html|Modelos del detector|
+      d|d-admin-topes.html|Topes de los lotes|
+      d|d-admin-ciclo.html|Ciclo de autoentrenamiento|
+      d|d-admin-lotes.html|Lotes|
+      d|d-admin-lote.html|Detalle de un lote|
+      d|d-admin-alarmas.html|Alarmas|
+      d|d-admin-autores.html|Autores|
+      d|d-admin-reglas.html|Reglas|"></div>
+  </section>
+
+  <footer class="g-foot">Réplicas estáticas hechas a mano con los tokens de diseño de la aplicación. No se conectan a ningún servidor: lo que cambia se pierde al recargar. Los símbolos de QElectroTech no se usan en ninguna pantalla.</footer>
+</div>
+<script src="app.js"></script>
+<script>
+(function () {
+  const Q = k => new URLSearchParams(location.search).get(k);
+  const full = Q('full') === '1', bare = Q('bare') === '1', only = Q('s'), measure = Q('measure') === '1';
+  document.body.classList.toggle('full', full); document.body.classList.toggle('bare', bare);
+  document.getElementById('mk').innerHTML = App.MARK; document.getElementById('wd').innerHTML = App.WORD;
+  const secs = [...document.querySelectorAll('section.g-sec')];
+  document.getElementById('nav').innerHTML = secs.map(s => `<a href="#${s.id}">${s.querySelector('h2').textContent}</a>`).join('');
+  if (only) secs.forEach(s => { if (s.id !== only) s.remove(); });
+  const esc = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  document.querySelectorAll('[data-frames]').forEach(el => {
+    el.innerHTML = el.dataset.frames.trim().split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const [k, src, t, d] = l.split('|');
+      return `<figure><div class="desk"><div class="vp"><iframe src="${esc(src)}" title="${esc(t)}" loading="${full ? 'eager' : 'lazy'}"></iframe></div></div><figcaption>${esc(t)} <a href="${esc(src)}" target="_blank" rel="noopener">abrir</a>${d ? `<small>${esc(d)}</small>` : ''}</figcaption></figure>`;
+    }).join('');
+  });
+  document.querySelectorAll('[data-video]').forEach(s => { const v = s.dataset.video; if (v) s.insertAdjacentHTML('beforeend', `<div class="video"><video src="${esc(v)}" controls preload="metadata"></video></div>`); });
+  document.querySelectorAll('[data-i]').forEach(n => { n.outerHTML = App.I(n.dataset.i); });
+  if (full) window.addEventListener('message', e => {
+    const h = e.data && e.data.liardH; if (!h) return;
+    const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === e.source); if (!f) return;
+    f.style.height = h + 'px'; f.parentElement.style.height = Math.ceil(h * .5834) + 'px'; mark();
+  });
+  function mark() { if (measure) document.title = 'H=' + Math.ceil(document.documentElement.scrollHeight); }
+  window.addEventListener('load', mark); mark();
+})();
+</script>
+</body>
+</html>

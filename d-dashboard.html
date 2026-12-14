@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Dashboard · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .wg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .w { background: #fff; border: 1px solid var(--border-70); border-radius: 20px; padding: 18px 20px; box-shadow: var(--shadow-surface); position: relative; }
+  .w.span2 { grid-column: span 2; } .w.span4 { grid-column: span 4; }
+  .w .k { font-weight: 500; font-size: .833rem; } .w .v { font-size: 1.5rem; font-weight: 700; margin-top: 10px; }
+  .w .rm { position: absolute; top: 10px; right: 10px; display: none; }
+  .edit .w { outline: 2px dashed var(--secondary-300, #c7d2fe); } .edit .w .rm { display: inline-flex; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin-top: 14px; }
+  .bars i { flex: 1; background: var(--primary); border-radius: 6px 6px 0 0; opacity: .85; }
+  .bars i.b { background: #93c5fd; }
+  .heat { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 14px; }
+  .heat i { aspect-ratio: 1; border-radius: 4px; background: var(--primary); }
+  .brk div { display: flex; align-items: center; gap: 10px; font-size: .778rem; margin-top: 10px; }
+  .brk .bar { flex: 1; }
+  .wl .mi { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; cursor: pointer; border: 1px solid var(--border); margin-bottom: 8px; }
+  .wl .mi:hover { border-color: var(--primary); }
+</style>
+</head>
+<body data-role="shared" data-active="dashboard">
+<div id="page" class="page">
+  <div class="row between">
+    <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Dashboard</h1><p class="muted" style="margin:4px 0 0" id="sub"></p></div>
+    <div class="row">
+      <div class="seg" data-choice id="per" aria-label="Período"><button data-v="semana">7 días</button><button data-v="mes">30 días</button><button data-v="trimestre">90 días</button><button data-v="anio">1 año</button></div>
+      <button class="btn btn-outline" data-href="d-comparar.html" id="cmp"><span data-i="compare"></span>Comparar miembros</button>
+      <button class="btn btn-outline" id="pers"><span data-i="sliders"></span>Personalizar</button>
+    </div>
+  </div>
+  <div class="row" id="editbar" hidden><div class="note info grow"><span data-i="info"></span><span>Arrastrá para reordenar (en la app). Acá podés quitar o agregar métricas.</span></div><button class="btn btn-outline" data-open="agregar"><span data-i="plus"></span>Agregar una métrica</button><button class="btn btn-primary" id="save">Guardar diseño</button></div>
+  <div class="wg" id="wg"></div>
+  <section class="card" id="vacio" hidden><div class="empty"><span class="icon-tile"><span data-i="dashboard"></span></span><div class="t">Tu dashboard está vacío</div><div class="d">Agregá las métricas que quieras seguir.</div><button class="btn btn-primary mt-8" data-open="agregar">Agregar una métrica</button></div></section>
+  <section class="card" id="team"><div class="row between" style="padding:14px 18px"><b>El equipo</b><button class="btn btn-ghost btn-sm" data-href="d-comparar.html">Comparar</button></div>
+    <div class="tbl-wrap"><table class="tbl" id="tt"><thead></thead><tbody></tbody></table></div></section>
+</div>
+<div class="modal" id="agregar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Agregar una métrica</h2><p>Elegí qué querés ver en tu dashboard</p></div>
+  <div class="dialog-b"><div class="input-ic"><span data-i="search"></span><input class="input search" placeholder="Buscar métrica" aria-label="Buscar" data-filter="wl"></div><div class="wl mt-8" id="wl"></div></div>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, money } = App;
+  const sup = App.isSupplier;
+  let per = ['semana', 'mes', 'trimestre', 'anio'].includes(Q('periodo')) ? Q('periodo') : 'mes';
+  const F = { semana: .25, mes: 1, trimestre: 3, anio: 12 };
+  const CAT = sup
+    ? [['k-rec', 'Recibidos', 'Pedidos', 'kpi', 7], ['k-of', 'Con oferta', 'Pedidos', 'kpi', 5], ['k-in', 'Ingresos', 'Negocio', 'kpi', 4820000, 1], ['k-lc', 'Lectura de catálogo', 'Catálogo', 'kpi', 16], ['s-ped', 'Pedidos por semana', 'Pedidos', 'series'], ['b-res', 'Respuestas', 'Pedidos', 'brk'], ['k-rej', 'Rechazados', 'Pedidos', 'kpi', 1], ['h-act', 'Tiempo de uso', 'Actividad', 'heat']]
+    : [['k-pp', 'Planos procesados', 'Procesamiento', 'kpi', 23], ['k-pc', 'Proyectos creados', 'Actividad', 'kpi', 3], ['k-ia', 'Gasto de IA', 'Detección de planos', 'kpi', 31.4, 2], ['k-bg', 'BOM guardados', 'Actividad', 'kpi', 14], ['s-pp', 'Planos subidos y procesados', 'Procesamiento', 'series'], ['b-ped', 'Pedidos', 'Pedidos', 'brk'], ['k-fa', 'Fallidos', 'Procesamiento', 'kpi', 1], ['h-tu', 'Tiempo de uso', 'Actividad', 'heat'], ['k-inv', 'Invitaciones', 'Equipo', 'kpi', 2], ['k-be', 'BOM exportados', 'Actividad', 'kpi', 6]];
+  let on = Q('estado') === 'vacio' ? [] : CAT.slice(0, 8).map(c => c[0]);
+  let edit = false;
+  $$('[data-href="d-comparar.html"]').forEach(b => b.dataset.href += App.SUP.replace('&', '?'));
+  $('#sub').textContent = sup ? 'Cómo vienen las solicitudes, tus ofertas y el catálogo de ' + L.supplierOrg.name + '.' : 'La actividad de ' + L.org.name + ': planos, proyectos, gasto de IA y pedidos.';
+  function w(c) {
+    const [id, t, g, kind, v, fmt] = c;
+    const rm = `<button class="btn btn-ghost btn-icon btn-sm rm" data-rm="${id}" aria-label="Quitar ${t}">${I('x')}</button>`;
+    if (kind === 'kpi') { const val = v * F[per]; const s = fmt === 1 ? money(Math.round(val)) : fmt === 2 ? 'US$ ' + val.toFixed(2).replace('.', ',') : Math.round(val); return `<div class="w">${rm}<div class="k">${t}</div><div class="v">${s}</div><div class="xs ${id === 'k-fa' || id === 'k-rej' ? 'muted' : ''}" style="color:${id === 'k-fa' || id === 'k-rej' ? '' : 'var(--success-foreground)'}">${id === 'k-fa' || id === 'k-rej' ? 'Igual que el período anterior' : '↑ 12 % contra el período anterior'}</div><div class="xs muted mt-4">${g}</div></div>`; }
+    if (kind === 'series') { const n = per === 'semana' ? 7 : per === 'mes' ? 12 : 13; return `<div class="w span2">${rm}<div class="k">${t}</div><div class="bars">${Array.from({ length: n }, (_, i) => `<i style="height:${25 + ((i * 37) % 70)}%" class="${i % 2 ? 'b' : ''}" title="${i + 1}"></i>`).join('')}</div><div class="xs muted mt-8">${per === 'semana' ? 'Por día' : 'Por semana'} · ${g}</div></div>`; }
+    if (kind === 'brk') { const rows = sup ? [['Respondidas', 72], ['Sin responder', 18], ['No cotizadas', 10]] : [['Aceptados', 55], ['Para decidir', 30], ['Rechazados', 15]]; return `<div class="w span2 brk">${rm}<div class="k">${t}</div>${rows.map(([k, p]) => `<div><span style="width:110px">${k}</span><span class="bar blue"><i style="width:${p}%"></i></span><b>${p} %</b></div>`).join('')}</div>`; }
+    return `<div class="w span2">${rm}<div class="k">${t}</div><div class="heat">${Array.from({ length: 28 }, (_, i) => `<i style="opacity:${.12 + ((i * 53) % 88) / 100}"></i>`).join('')}</div><div class="xs muted mt-8">Horas por día · ${g}</div></div>`;
+  }
+  function render() {
+    $$('#per [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === per));
+    $('#wg').innerHTML = on.map(id => w(CAT.find(c => c[0] === id))).join('');
+    $('#wg').classList.toggle('edit', edit); $('#editbar').hidden = !edit; $('#vacio').hidden = !!on.length;
+    $('#wl').innerHTML = CAT.filter(c => !on.includes(c[0])).map(c => `<div class="mi" data-row data-add="${c[0]}">${I('plus')}<span class="grow"><b class="sm">${c[1]}</b><br><span class="xs muted">${c[2]}</span></span></div>`).join('') || '<div class="sm muted">Ya agregaste todas las métricas.</div>';
+    const mem = sup ? [['Rodrigo Medina', 'Dueño', 5, 4, '2 h 10 min'], ['Natalia Ojeda', 'Ventas', 2, 1, '1 h 05 min'], ['Iván Correa', 'Catálogo', '—', '—', 'Nunca entró']] : L.members.map((m, i) => [m.name, m.role, [9, 7, 5, 2, 0][i], ['US$ 12,40', 'US$ 9,10', 'US$ 6,30', 'US$ 3,60', '—'][i], ['14 h 20 min', '11 h 02 min', '8 h 45 min', '3 h 30 min', '1 h 10 min'][i]]);
+    $('#tt thead').innerHTML = `<tr><th data-sort>Miembro</th><th>Rol</th><th class="num" data-sort>${sup ? 'Ofertas enviadas' : 'Planos procesados'}</th><th class="num" data-sort>${sup ? 'Ganadas' : 'Gasto de IA'}</th><th class="num">Tiempo de uso</th></tr>`;
+    $('#tt tbody').innerHTML = mem.map((m, i) => `<tr data-href="d-miembro.html?m=${i}${App.SUP}"><td class="b">${m[0]}</td><td><span class="badge outline">${m[1]}</span></td><td class="num">${typeof m[2] === 'number' ? Math.round(m[2] * F[per]) : m[2]}</td><td class="num">${m[1] === 'Compras' && !sup ? '<span class="muted" title="Su rol no incluye esta tarea">—</span>' : m[3]}</td><td class="num ${m[4] === 'Nunca entró' ? 'muted' : ''}">${m[4]}</td></tr>`).join('');
+    App.icons(); App.report();
+  }
+  $('#per').addEventListener('choice', e => { per = e.detail; App.setParam('periodo', per === 'mes' ? null : per); render(); });
+  $('#pers').onclick = () => { edit = !edit; render(); };
+  $('#save').onclick = () => { edit = false; render(); toast('Guardaste el diseño del dashboard.'); };
+  document.addEventListener('click', e => {
+    const r = e.target.closest('[data-rm]'); if (r) { on = on.filter(x => x !== r.dataset.rm); render(); }
+    const a = e.target.closest('[data-add]'); if (a) { on.push(a.dataset.add); App.close('agregar'); render(); toast('Agregaste la métrica.'); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

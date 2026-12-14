@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Original y respaldo · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: stretch; gap: 0; }
+  .pair .side { padding: 16px 18px; border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+  .pair .side.alt { background: var(--landing-volt-soft); border-color: transparent; }
+  .pair .mid { display: grid; place-items: center; color: var(--muted-foreground); }
+  .attr { display: flex; justify-content: space-between; font-size: .778rem; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+  .attr .diff { color: var(--warning-foreground); font-weight: 600; }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page medium">
+  <div class="col gap-8">
+    <div><button class="back" data-href="d-cotizacion.html"><span data-i="arrow-l"></span>Volver a la cotización</button></div>
+    <div class="ph"><h1 class="headline" style="font-size:1.5rem;margin:0">Original y respaldo</h1>
+      <p class="muted" style="margin:4px 0 0">Se pide el original. Si un proveedor rechaza una línea, sale sola su respaldo.</p></div>
+  </div>
+  <section class="card pad row between">
+    <div class="seg" data-choice id="vista"><button data-v="lineas" class="on">Línea por línea</button><button data-v="totales">Totales</button></div>
+    <div class="seg sm" data-choice id="cuales" aria-label="Qué líneas mostrar"><button data-v="con" class="on">Con respaldo</button><button data-v="todas">Todas</button></div>
+  </section>
+  <div id="list" class="col" style="gap:16px"></div>
+  <section class="card" id="none" hidden><div class="empty"><span class="icon-tile"><span data-i="shield"></span></span><div class="t">Ninguna línea tiene alternativa</div><div class="d">Agregá respaldos desde el armado del BOM: en cada línea, «Usar en el BOM alternativo».</div><button class="btn btn-primary mt-8" data-href="d-armado.html">Ir al armado del BOM</button></div></section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, money } = App;
+  const ALT = [
+    { id: 1, brand: 'Siemens', gama: '5SL', f: .93, diff: { 'Poder de corte': ['4,5 kA', '6 kA'] }, note: 'Cumple IEC 60898-1 igual que el original.' },
+    { id: 7, brand: 'ABB', gama: 'AF', f: .96, diff: { 'Bobina': ['220 Vca', '100–250 V ca/cc'] }, note: 'Bobina de rango amplio: sirve para el mismo mando.' },
+    { id: 13, brand: 'Steck', gama: 'Borneras', f: .9, diff: {}, note: 'Mismos atributos requeridos; cambia solo la marca.' }];
+  const empty = Q('estado') === 'sin-respaldos';
+  let vista = 'lineas', cuales = 'con';
+  function render() {
+    $('#none').hidden = !empty; $('#list').hidden = empty;
+    if (empty) return App.report();
+    const ls = cuales === 'con' ? ALT.map(a => [L.bom.find(l => l.id === a.id), a]) : L.bom.slice(0, 8).map(l => [l, ALT.find(a => a.id === l.id)]);
+    if (vista === 'totales') {
+      const o = ALT.reduce((s, a) => { const l = L.bom.find(x => x.id === a.id); return s + l.price * l.qty; }, 0);
+      const r = ALT.reduce((s, a) => { const l = L.bom.find(x => x.id === a.id); return s + Math.round(l.price * a.f) * l.qty; }, 0);
+      $('#list').innerHTML = `<section class="card pad"><div class="g3 grid"><div class="kpi"><div class="xs muted up">Original (3 líneas)</div><div class="lg b">${money(o)}</div></div><div class="kpi"><div class="xs muted up">Respaldo (3 líneas)</div><div class="lg b" style="color:var(--primary)">${money(r)}</div></div><div class="kpi"><div class="xs muted up">Diferencia si sale todo el respaldo</div><div class="lg b" style="color:var(--success-foreground)">− ${money(o - r)}</div></div></div>
+        <p class="sm muted mt-16">Precios de referencia del catálogo. El respaldo solo se pide si el proveedor rechaza la línea original.</p></section>`;
+      return App.report();
+    }
+    $('#list').innerHTML = ls.map(([l, a]) => `<section class="card pad">
+      <div class="row between"><div><span class="b">${l.base}</span> <span class="muted sm">· ${l.qty} u. · ${L.cats[l.cat]}</span></div>${a ? '<span class="badge ok">' + I('shield') + 'Con respaldo</span>' : '<span class="badge outline">Sin respaldo</span>'}</div>
+      <div class="pair mt-16"><div class="side"><div class="xs up muted b">Original</div><div class="b mt-4">${l.brand} ${l.gama || ''}</div><div class="sm muted">${l.spec}</div><div class="mt-8 b">${money(l.price)} c/u</div></div>
+      <div class="mid">${I('arrow-r')}</div>
+      ${a ? `<div class="side alt"><div class="xs up muted b">Respaldo</div><div class="b mt-4">${a.brand} ${a.gama}</div><div class="sm muted">${l.spec}</div>
+        ${Object.entries(a.diff).map(([k, [x, y]]) => `<div class="attr"><span>${k}</span><span><s class="muted">${x}</s> <span class="diff">${y}</span></span></div>`).join('')}
+        <div class="mt-8 b">${money(Math.round(l.price * a.f))} c/u</div><div class="xs muted mt-4">${a.note}</div>
+        <div class="row mt-8"><button class="btn btn-outline btn-sm" data-href="d-armado.html?paso=alternativas">${I('pencil')}Cambiar</button><button class="btn btn-ghost btn-sm" data-quitar>${I('trash')}Quitar del BOM alternativo</button></div></div>`
+        : `<div class="side dashed center col" style="justify-content:center"><span class="sm muted">Sin alternativa</span><button class="btn btn-soft btn-sm mt-8" data-href="d-armado.html?paso=alternativas">${I('plus')}Elegir otro componente</button></div>`}</div></section>`).join('');
+    App.report();
+  }
+  $('#vista').addEventListener('choice', e => { vista = e.detail; render(); });
+  $('#cuales').addEventListener('choice', e => { cuales = e.detail; render(); });
+  $('#list').addEventListener('click', e => { const b = e.target.closest('[data-quitar]'); if (b) { b.closest('section').style.opacity = .45; b.disabled = true; toast('Se quitó la línea del BOM alternativo.'); } });
+  render(); App.icons();
+})();
+</script>
+</body>
+</html>

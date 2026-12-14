@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Comparar miembros · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .cg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .hb { display: flex; align-items: center; gap: 10px; font-size: .833rem; margin-top: 10px; }
+  .hb > span:first-child { width: 150px; }
+  .hb .bar { flex: 1; height: 12px; }
+</style>
+</head>
+<body data-role="shared" data-active="dashboard">
+<div id="page" class="page">
+  <div><button class="back" id="back" data-href="d-dashboard.html"><span data-i="arrow-l"></span>Volver al dashboard</button></div>
+  <div class="row between"><div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Comparar miembros</h1><p class="muted" style="margin:4px 0 0">Cómo viene cada uno en el período. Los roles hacen tareas distintas: compará dentro de cada grupo.</p></div>
+    <div class="seg" data-choice id="per" aria-label="Período"><button data-v="semana">7 días</button><button data-v="mes" class="on">30 días</button><button data-v="trimestre">90 días</button><button data-v="anio">1 año</button></div></div>
+  <section class="card pad row" id="pick"><b class="sm">Lado a lado:</b><span id="chips" class="row wrap"></span></section>
+  <div class="cg" id="cg"></div>
+  <section class="card" id="nadie" hidden><div class="empty"><span class="icon-tile"><span data-i="users"></span></span><div class="t">No hay con quién comparar</div><div class="d">Invitá a más miembros al equipo para poder compararlos.</div><button class="btn btn-primary mt-8" data-href="d-equipo.html?dialogo=sumar">Sumar a alguien</button></div></section>
+  <section class="card" id="noadm" hidden><div class="empty"><span class="icon-tile"><span data-i="lock"></span></span><div class="t">Solo los administradores pueden comparar</div><div class="d">Pedile a un administrador del equipo que te muestre la comparación.</div></div></section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$ } = App;
+  $('#back').dataset.href += App.SUP.replace('&', '?');
+  const st = Q('estado');
+  if (st === 'sin-miembros' || st === 'sin-permiso') { $('#cg').hidden = true; $('#pick').hidden = true; $(st === 'sin-miembros' ? '#nadie' : '#noadm').hidden = false; App.icons(); return; }
+  const M = App.isSupplier ? [['Rodrigo Medina', [5, 4, 130]], ['Natalia Ojeda', [2, 1, 65]], ['Iván Correa', [0, 0, 0]]] : L.members.map((m, i) => [m.name, [[9, 7, 5, 2, 0][i], [12.4, 9.1, 6.3, 3.6, 0][i], [860, 662, 525, 210, 70][i]]]);
+  const MET = App.isSupplier ? ['Ofertas enviadas', 'Ganadas', 'Tiempo de uso (min)'] : ['Planos procesados', 'Gasto de IA (US$)', 'Tiempo de uso (min)'];
+  const sel = new Set(M.slice(0, 3).map(m => m[0]));
+  let f = 1;
+  function render() {
+    $('#chips').innerHTML = M.map(([n]) => `<button class="chip ${sel.has(n) ? 'on' : ''}" data-m="${n}">${n}</button>`).join('');
+    const ms = M.filter(m => sel.has(m[0]));
+    $('#cg').innerHTML = MET.map((t, k) => { const max = Math.max(1, ...ms.map(m => m[1][k])); return `<section class="card pad"><b>${t}</b>${ms.map(m => `<div class="hb"><span>${m[0]}</span><span class="bar blue"><i style="width:${m[1][k] / max * 100}%"></i></span><b class="nowrap">${String(+(m[1][k] * f).toFixed(1)).replace('.', ',')}</b></div>`).join('')}</section>`; }).join('');
+    App.report();
+  }
+  $('#chips').addEventListener('click', e => { const c = e.target.closest('[data-m]'); if (!c) return; if (sel.has(c.dataset.m) && sel.size > 2) sel.delete(c.dataset.m); else if (!sel.has(c.dataset.m)) sel.add(c.dataset.m); else toast('Elegí al menos dos miembros para comparar.'); render(); });
+  $('#per').addEventListener('choice', e => { f = { semana: .25, mes: 1, trimestre: 3, anio: 12 }[e.detail]; render(); });
+  render(); App.icons();
+})();
+</script>
+</body>
+</html>

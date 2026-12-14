@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Ofertas del material · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .of { display: grid; grid-template-columns: 56px 1.4fr 1fr 1fr 1fr 150px; align-items: center; gap: 16px; padding: 16px 20px; border-top: 1px solid var(--border); }
+  .of.on { background: var(--landing-volt-soft); box-shadow: inset 4px 0 0 var(--primary); }
+  .of.head { border-top: 0; font-size: .667rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 600; padding-block: 10px; }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page medium">
+  <div class="col gap-8">
+    <div><button class="back" data-href="d-cotizacion.html" aria-label="Volver a la cotización"><span data-i="arrow-l"></span>Volver a la cotización</button></div>
+    <div class="row"><h1 class="headline" style="font-size:1.5rem;margin:0">Interruptor termomagnético</h1><span class="badge info lg">24 unidades</span></div>
+    <p class="muted" style="margin:0">2 polos · 16 A · curva C · 4,5 kA · Schneider · aparece en 4 tableros</p>
+  </div>
+  <section class="card pad">
+    <div class="xs up muted b">Atributos requeridos</div>
+    <div class="row wrap mt-8"><span class="chip">Polos: 2</span><span class="chip">Corriente nominal: 16 A</span><span class="chip">Curva: C</span><span class="chip">Poder de corte: ≥ 4,5 kA</span><span class="chip">Norma: IEC 60898-1</span></div>
+    <p class="sm muted mt-8" style="margin-bottom:0">Solo aparecen productos de catálogo vinculados a este componente base con estos atributos. No se compara texto.</p>
+  </section>
+  <section class="card">
+    <div class="row between" style="padding:14px 20px"><b id="cnt"></b>
+      <div class="seg sm" data-choice id="ord"><button data-v="precio" class="on">Más barato</button><button data-v="plazo">Entrega más rápida</button></div></div>
+    <div class="of head"><span></span><span>Proveedor y producto</span><span>Precio unitario</span><span>Subtotal (24 u.)</span><span>Entrega</span><span></span></div>
+    <div id="rows"></div>
+  </section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, money } = App;
+  const codes = { patagonica: 'PAT-10216', litoral: 'LIT-A9F74216', centro: 'MDC-0216C', andina: 'EA-216C45' };
+  let pick = 'centro', ord = 'precio';
+  const offers = L.suppliers.map(s => ({ s, p: L.offer(1, s.id) })).filter(o => o.p != null);
+  function render() {
+    const ls = offers.slice().sort((a, b) => ord === 'precio' ? a.p - b.p : parseInt(a.s.lead) - parseInt(b.s.lead));
+    $('#cnt').textContent = `${ls.length} ofertas de ${L.suppliers.length} proveedores`;
+    const min = Math.min(...offers.map(o => o.p));
+    $('#rows').innerHTML = ls.map(o => `<div class="of ${pick === o.s.id ? 'on' : ''}"><span class="av sq soft">${o.s.short.slice(0, 2).toUpperCase()}</span>
+      <div><div class="b">${o.s.name}</div><div class="xs muted mono">${codes[o.s.id]} · ${o.s.city}</div></div>
+      <div><span class="b">${money(o.p)}</span>${o.p === min ? ' <span class="badge ok">Más barato</span>' : ''}</div><div>${money(o.p * 24)}</div><div class="sm">${o.s.lead}</div>
+      <div class="right">${pick === o.s.id ? `<span class="badge ok-solid lg">${I('check')}Elegido</span>` : `<button class="btn btn-outline btn-sm" data-pick="${o.s.id}">Elegir</button>`}</div></div>`).join('');
+    App.report();
+  }
+  $('#rows').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) { pick = b.dataset.pick; render(); toast('La línea quedó asignada a ' + L.suppliers.find(s => s.id === pick).name + '.'); } });
+  $('#ord').addEventListener('choice', e => { ord = e.detail; render(); });
+  render(); App.icons();
+})();
+</script>
+</body>
+</html>

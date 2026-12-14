@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Proyectos · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .pcard { padding: 24px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; transition: border-color .2s; }
+  .pcard:hover { border-color: rgba(0,88,190,.3); }
+  .pcard .t { font-size: 1.111rem; font-weight: 640; letter-spacing: -0.03em; }
+  .journey li { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+  .journey .n { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-items: center; font-size: .667rem; font-weight: 600; }
+  .journey .done .n { background: #168a5e; border-color: #168a5e; color: #fff; }
+  .journey .done span:last-child { text-decoration: line-through; color: var(--muted-foreground); }
+  .journey ol { list-style: none; padding: 0; margin: 14px 0 0; }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page">
+  <header class="panel row between">
+    <div class="hero"><h1>Proyectos</h1><p>Tus obras y sus tableros, con el estado de cada plano a la vista.</p></div>
+    <button class="btn btn-outline" data-href="d-papelera.html"><span data-i="trash"></span>Papelera</button>
+  </header>
+
+  <section class="card pad journey" id="journey">
+    <div class="row between top">
+      <div><div class="card-t">Recorrido del proyecto</div><div class="muted sm">2 de 5 listos · <b style="color:var(--foreground)">Edificio Central Torre A</b></div></div>
+      <button class="btn btn-ghost btn-sm" data-collapse-j>Ocultar</button>
+    </div>
+    <ol>
+      <li class="done"><span class="n"><span data-i="check"></span></span><span>Cargá y recortá los planos</span></li>
+      <li class="done"><span class="n"><span data-i="check"></span></span><span>Procesá y revisá los planos</span></li>
+      <li><span class="n">3</span><span>Ajustá la lista en el editor de BOM</span></li>
+      <li><span class="n">4</span><span>Cotizá</span></li>
+      <li><span class="n">5</span><span>Emití los pedidos</span></li>
+    </ol>
+    <hr class="sep">
+    <button class="btn btn-cta btn-sm" data-href="d-armado.html"><span data-i="compass"></span>Guiame</button>
+  </section>
+
+  <div class="row gap-16">
+    <div class="input-ic grow"><span data-i="search"></span><input class="input search" placeholder="Buscar proyectos..." data-filter="grid-p" aria-label="Buscar proyectos"></div>
+    <button class="btn btn-outline" data-menu="m-estado"><span data-i="filter"></span>Estado <span data-i="chev-d"></span></button>
+    <button class="btn btn-outline" data-menu="m-fecha"><span data-i="calendar"></span>Fecha <span data-i="chev-d"></span></button>
+  </div>
+
+  <div class="grid g3" id="grid-p"></div>
+  <div class="card empty" data-empty-for="grid-p" hidden>
+    <span class="icon-tile"><span data-i="search"></span></span>
+    <div class="t">Ningún proyecto coincide</div>
+    <div class="d">Probá con otro nombre o sacá el filtro de estado.</div>
+  </div>
+</div>
+
+<div class="menu" id="m-estado" data-filter-for="grid-p" style="padding:6px">
+  <div class="mi on" data-v="all">Todos los estados</div>
+  <div class="mi" data-v="s1">Planos</div><div class="mi" data-v="s3">Armado del BOM</div>
+  <div class="mi" data-v="s4">Cotización</div><div class="mi" data-v="s5">Pedido</div><div class="mi" data-v="s6">Presupuesto</div>
+</div>
+<div class="menu" id="m-fecha">
+  <div class="mi" data-toast="Ordenado por última actividad">Última actividad</div>
+  <div class="mi" data-toast="Ordenado por fecha de creación">Fecha de creación</div>
+  <div class="mi" data-toast="Ordenado por nombre">Nombre (A–Z)</div>
+</div>
+
+<div class="menu" id="m-card">
+  <div class="mi" data-href="d-proyecto.html"><span data-i="external"></span>Abrir</div>
+  <div class="mi" data-open="renombrar"><span data-i="pencil"></span>Renombrar</div>
+  <div class="ms"></div>
+  <div class="mi danger" data-open="borrar"><span data-i="trash"></span>Mover a la papelera</div>
+</div>
+
+<div class="modal" id="renombrar"><form class="dialog" data-validate data-success-toast="Proyecto renombrado">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Renombrar proyecto</h2></div>
+  <div class="dialog-b"><div class="field"><label for="rn">Nombre de la obra</label><input class="input" id="rn" required value="Edificio Central Torre A"><span class="err-msg">El nombre no puede quedar vacío.</span></div></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary">Guardar</button></div>
+</form></div>
+<div class="modal" id="borrar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>¿Mover a la papelera?</h2><p>El proyecto se puede restaurar desde la Papelera durante 30 días. Después se borra para siempre.</p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-danger" data-close data-toast="Proyecto movido a la papelera. Lo podés restaurar durante 30 días.">Mover a la papelera</button></div>
+</div></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const STEP = ['', 'Planos', 'Revisión', 'Armado del BOM', 'Cotización', 'Pedido', 'Presupuesto'];
+  const empty = Q('estado') === 'vacio';
+  const grid = document.getElementById('grid-p');
+  const card = p => `
+    <article class="card pcard" data-row data-status="s${p.step}" data-href="d-proyecto.html">
+      <div class="row top">
+        <span class="icon-tile"><svg class="ic" viewBox="0 0 24 24"></svg></span>
+        <div class="grow"><div class="t trunc">${p.name}</div><div class="xs muted trunc">${p.desc}</div></div>
+        <button class="btn btn-ghost btn-icon sm" data-menu="m-card" aria-label="Acciones del proyecto">${I('dots-v', 'ic-4')}</button>
+      </div>
+      <div class="row between">
+        <span class="badge ${p.step >= 6 ? 'ok' : p.processing ? 'info' : 'warn'} lg"><span class="dot"></span>Paso ${p.step} de 6 · ${STEP[p.step]}</span>
+        <span class="xs nowrap"><b class="mono">${p.processed}%</b> procesado</span>
+      </div>
+      <div class="sm muted">${p.issue}</div>
+      <div class="bar ${p.processing ? 'blue' : ''}"><i style="width:${p.processed}%"></i></div>
+      <div class="xs row gap-6"><span class="dot ${p.processing ? 'info pulse' : 'ok'}"></span><b class="mono">${p.plansReady}</b> de <b class="mono">${p.plansTotal}</b> planos listos <span class="muted" style="margin-left:auto">${p.updated}</span></div>
+    </article>`;
+  grid.innerHTML = (empty ? '' : L.projects.map(card).join('')) + `
+    <button class="dashed empty" data-open="nuevo-proyecto" style="cursor:pointer;min-height:260px">
+      <span class="icon-tile">${I('plus')}</span>
+      <div class="t">Nuevo proyecto</div><div class="d xs">Cargá tus planos eléctricos en DXF, DWG o PDF.</div>
+    </button>`;
+  if (empty) {
+    document.getElementById('journey').outerHTML = `<section class="card empty"><span class="icon-tile">${I('folder-kanban')}</span><div class="t">Todavía no tenés proyectos</div><div class="d">Un proyecto es una obra: subís la tabla de referencia y los planos, y liard arma el BOM para cotizar.</div><button class="btn btn-cta mt-8" data-open="nuevo-proyecto">${I('plus')}Nuevo proyecto</button></section>`;
+  }
+  document.querySelectorAll('.pcard .icon-tile').forEach(t => t.innerHTML = I('layers'));
+  document.querySelectorAll('[data-i]').forEach(s => s.outerHTML = I(s.dataset.i));
+  const j = document.querySelector('[data-collapse-j]');
+  if (j) j.addEventListener('click', () => { const ol = document.querySelector('#journey ol'); ol.hidden = !ol.hidden; j.textContent = ol.hidden ? 'Mostrar' : 'Ocultar'; App.report(); });
+  // el menú de estado usa los filtros genéricos: cerrar al elegir
+  document.getElementById('m-estado').addEventListener('click', e => { if (e.target.closest('[data-v]')) e.currentTarget.classList.remove('open'); });
+})();
+</script>
+</body>
+</html>

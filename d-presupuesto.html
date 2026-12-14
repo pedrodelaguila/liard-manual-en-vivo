@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Presupuesto final · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .lay { display: grid; grid-template-columns: minmax(0,1fr) 380px; gap: 20px; align-items: start; }
+  .tot-card { position: sticky; top: 24px; }
+  .tline { display: flex; justify-content: space-between; padding: 8px 0; font-size: .889rem; }
+  .tline + .tline { border-top: 1px dashed var(--border); }
+  .tline.big { font-size: 1.222rem; font-weight: 700; color: var(--primary); border-top: 1px solid var(--border) !important; padding-top: 14px; }
+  .comp { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--secondary-100); }
+  .comp i { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: .722rem; color: var(--muted-foreground); margin-top: 8px; }
+  .legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+  .prov-h { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page">
+  <div class="row between">
+    <div class="col gap-8">
+      <div><button class="back" data-href="d-proyecto.html"><span data-i="arrow-l"></span>Volver al proyecto</button></div>
+      <div class="row"><h1 class="headline" style="font-size:1.5rem;margin:0">Presupuesto final</h1><span class="badge info lg">Proyecto completo · Escuela Técnica N.º 4 — Talleres</span></div>
+    </div>
+    <div class="row"><button class="btn btn-outline" data-toast="Se descargó Presupuesto-Escuela-Tecnica-4.xlsx (ejemplo)."><span data-i="file-sheet"></span>Exportar Excel</button><button class="btn btn-cta" data-open="emitir"><span data-i="file-text"></span>Emitir presupuesto</button></div>
+  </div>
+  <section class="card" id="vacio" hidden><div class="empty"><span class="icon-tile"><span data-i="receipt"></span></span><div class="t">Todavía no hay pedidos</div><div class="d">El presupuesto se arma con lo que aceptes de cada proveedor. No hay nada confirmado para emitir.</div><button class="btn btn-primary mt-8" data-href="d-cotizacion.html">Ir a la cotización</button></div></section>
+  <div class="lay" id="lay">
+    <div class="col" style="gap:20px">
+      <section class="card"><div class="row between" style="padding:16px 18px"><div><b>De los pedidos</b><div class="xs muted">Lo que confirmaste de cada proveedor.</div></div><span class="badge ok"><span data-i="check"></span>Todos los componentes tienen precio</span></div><div id="provs"></div></section>
+      <section class="card pad"><b>Mano de obra</b>
+        <div class="two mt-8"><label class="field">Horas<input class="input" type="number" min="0" id="hrs" value="96"><span class="xs muted">Horas de armado, cableado y montaje.</span></label>
+          <label class="field">Tarifa por hora<input class="input" type="number" min="0" id="rate" value="18500"><span class="xs muted">Lo que cobrás cada hora de trabajo.</span></label></div></section>
+      <section class="card pad"><div class="row between"><b>Materiales menores</b><div class="seg sm" data-choice id="mm" aria-label="Cómo cargar los materiales menores"><button data-v="pct" class="on">Porcentaje</button><button data-v="fijo">Monto fijo</button></div></div>
+        <label class="field mt-8"><span id="mm-l">Porcentaje sobre los materiales</span><input class="input" type="number" min="0" id="mmv" value="4"><span class="xs muted" id="mm-d">Cables, terminales y precintos que no están en el BOM.</span></label></section>
+      <section class="card pad"><div class="row between"><b>Servicios</b><button class="btn btn-outline btn-sm" id="add-s"><span data-i="plus"></span>Agregar servicio</button></div>
+        <div id="servs" class="col gap-8 mt-8"></div></section>
+      <section class="card pad"><b>Datos del presupuesto</b>
+        <div class="two mt-8"><label class="field">Contingencias (%)<input class="input" type="number" min="0" id="cont" value="5"><span class="xs muted">Un colchón para imprevistos, sobre el costo.</span></label>
+          <label class="field">Margen (%)<input class="input" type="number" min="0" id="mrg" value="18"><span class="xs muted">Tu ganancia, sobre el costo más las contingencias.</span></label>
+          <label class="field">IVA (%)<input class="input" type="number" min="0" id="iva" value="21"><span class="xs muted">Se suma al precio neto. Por defecto, 21 %.</span></label>
+          <label class="field">Válido hasta<input class="input" type="date" value="2026-12-31"></label></div>
+        <label class="field mt-8">Notas<textarea class="textarea" rows="3" placeholder="Aclaraciones para el cliente: qué incluye, qué no, condiciones."></textarea></label></section>
+    </div>
+    <aside class="card pad tot-card">
+      <b>Total al cliente</b><div class="xs muted">Lo que confirmaste de los proveedores más tu parte, con IVA.</div>
+      <div class="comp mt-16" id="comp" aria-label="Composición del precio neto"></div>
+      <div class="legend"><span style="--c:var(--primary)">Materiales</span><span style="--c:#10b981">Mano de obra</span><span style="--c:#f59e0b">Menores y servicios</span><span style="--c:#8b5cf6">Contingencias y margen</span></div>
+      <div class="mt-16" id="tots"></div>
+      <div class="note info mt-16"><span data-i="truck"></span><span><b>Entrega:</b> 7 días, el plazo más largo de lo aceptado.</span></div>
+    </aside>
+  </div>
+</div>
+<div class="modal" id="emitir"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Emitir presupuesto</h2><p>Se genera un PDF con los montos de ahora. Si después cambiás algo, emitís una versión nueva.</p></div>
+  <div class="dialog-b"><div class="tline big" style="border:0!important"><span>Total al cliente</span><span id="em-t"></span></div></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-cta" data-close data-toast="Presupuesto emitido. Se descargó Presupuesto-v1.pdf (ejemplo).">Emitir</button></div>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, money, esc } = App;
+  if (Q('estado') === 'vacio') { $('#vacio').hidden = false; $('#lay').hidden = true; App.icons(); return; }
+  const provs = [{ n: 'Eléctrica Patagónica', lines: [[1, 24], [3, 12], [7, 8], [13, 180]], st: 'Aceptado', lead: '1-3 días' }, { n: 'Electro Andina SRL', lines: [[2, 6], [9, 4], [16, 3]], rej: 1, st: 'Aceptado en parte', lead: '0-1 días' }];
+  const servs = [['Puesta en marcha', 1, 240000], ['Traslado a obra', 1, 85000]];
+  let mm = 'pct', open = { 0: true };
+  const mat = () => provs.reduce((a, p) => a + p.lines.reduce((b, [id, q], i) => b + (p.rej === i ? 0 : L.bom.find(l => l.id === id).price * q), 0), 0);
+  function renderProvs() {
+    $('#provs').innerHTML = provs.map((p, pi) => `<div style="border-top:1px solid var(--border)"><div class="prov-h" data-pv="${pi}">${I(open[pi] ? 'chev-d' : 'chev-r')}<span class="b grow">${p.n}</span><span class="badge ok">${p.st}</span><span class="b">${money(p.lines.reduce((b, [id, q], i) => b + (p.rej === i ? 0 : L.bom.find(l => l.id === id).price * q), 0))}</span></div>
+      ${open[pi] ? `<table class="tbl"><thead><tr><th>Componente</th><th class="num">Cant.</th><th class="num">Precio unit.</th><th class="num">Subtotal</th></tr></thead><tbody>${p.lines.map(([id, q], i) => { const l = L.bom.find(x => x.id === id); return `<tr style="${p.rej === i ? 'opacity:.5' : ''}"><td>${l.base} <span class="xs muted">${l.spec}</span>${p.rej === i ? ' <span class="badge err">Rechazaste la oferta</span>' : ''}</td><td class="num">${q}</td><td class="num">${money(l.price)}</td><td class="num">${p.rej === i ? '—' : money(l.price * q)}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>`).join('');
+    App.icons($('#provs'));
+  }
+  function renderServs() {
+    $('#servs').innerHTML = servs.length ? servs.map((s, i) => `<div class="row" data-s="${i}"><input class="input grow" value="${esc(s[0])}" placeholder="Ej.: puesta en marcha" aria-label="Servicio"><input class="input" style="width:90px" type="number" min="1" value="${s[1]}" aria-label="Cantidad"><input class="input" style="width:150px" type="number" min="0" value="${s[2]}" placeholder="Precio unit." aria-label="Precio unitario"><button class="btn btn-ghost btn-icon" data-rm aria-label="Quitar servicio">${I('trash')}</button></div>`).join('') : '<span class="sm muted">Sin servicios.</span>';
+  }
+  function calc() {
+    const v = id => +$(id).value || 0;
+    const m = mat(), lab = v('#hrs') * v('#rate'), menor = mm === 'pct' ? Math.round(m * v('#mmv') / 100) : v('#mmv');
+    const sv = servs.reduce((a, s) => a + s[1] * s[2], 0);
+    const cost = m + lab + menor + sv, cont = Math.round(cost * v('#cont') / 100), mg = Math.round((cost + cont) * v('#mrg') / 100);
+    const net = cost + cont + mg, iva = Math.round(net * v('#iva') / 100);
+    $('#tots').innerHTML = [['Materiales', m], ['Mano de obra', lab], ['Materiales menores', menor], ['Servicios', sv], ['Contingencias', cont], ['Margen', mg], ['Precio neto', net], ['IVA', iva]].map(([k, x]) => `<div class="tline"><span>${k}</span><span class="${k === 'Precio neto' ? 'b' : ''}">${money(x)}</span></div>`).join('') + `<div class="tline big"><span>Total al cliente</span><span>${money(net + iva)}</span></div>`;
+    const pc = x => (x / net * 100).toFixed(1) + '%';
+    $('#comp').innerHTML = `<i style="width:${pc(m)};background:var(--primary)"></i><i style="width:${pc(lab)};background:#10b981"></i><i style="width:${pc(menor + sv)};background:#f59e0b"></i><i style="width:${pc(cont + mg)};background:#8b5cf6"></i>`;
+    $('#em-t').textContent = money(net + iva);
+    App.report();
+  }
+  document.addEventListener('input', e => { const r = e.target.closest('[data-s]'); if (r) { const ins = r.querySelectorAll('input'); servs[r.dataset.s] = [ins[0].value, +ins[1].value || 0, +ins[2].value || 0]; } calc(); });
+  document.addEventListener('click', e => {
+    const pv = e.target.closest('[data-pv]'); if (pv) { open[pv.dataset.pv] = !open[pv.dataset.pv]; renderProvs(); App.report(); }
+    const rm = e.target.closest('[data-rm]'); if (rm) { servs.splice(+rm.closest('[data-s]').dataset.s, 1); renderServs(); calc(); }
+    if (e.target.closest('#add-s')) { servs.push(['', 1, 0]); renderServs(); calc(); }
+  });
+  $('#mm').addEventListener('choice', e => { mm = e.detail; $('#mm-l').textContent = mm === 'pct' ? 'Porcentaje sobre los materiales' : 'Monto fijo'; $('#mm-d').textContent = mm === 'pct' ? 'Cables, terminales y precintos que no están en el BOM.' : 'Un monto fijo para todo el proyecto.'; $('#mmv').value = mm === 'pct' ? 4 : 150000; calc(); });
+  renderProvs(); renderServs(); calc(); App.icons();
+})();
+</script>
+</body>
+</html>

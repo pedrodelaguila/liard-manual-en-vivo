@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Mi cuenta · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .sec { display: grid; grid-template-columns: 280px minmax(0,1fr); gap: 24px; padding: 22px 24px; border-top: 1px solid var(--border); }
+  .sec:first-child { border-top: 0; }
+  .sec h3 { margin: 0; font-size: .944rem; } .sec p { margin: 4px 0 0; font-size: .778rem; color: var(--muted-foreground); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+  .qr { width: 148px; height: 148px; border-radius: 12px; background: repeating-conic-gradient(var(--foreground) 0 25%, #fff 0 50%) 0 0 / 18px 18px; border: 8px solid #fff; box-shadow: 0 0 0 1px var(--border); }
+  .codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 20px; font-family: var(--mono); font-size: .833rem; }
+  .plan-opt { border: 1px solid var(--border); border-radius: 20px; padding: 16px; cursor: pointer; }
+  .plan-opt.on { border-color: var(--primary); background: var(--landing-volt-soft); }
+</style>
+</head>
+<body data-role="shared" data-active="">
+<div id="page" class="page medium">
+  <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Mi cuenta</h1><p class="muted" style="margin:4px 0 0" id="who"></p></div>
+  <div class="ltabs" data-tabs="c" data-tabs-param="seccion" id="tabs"></div>
+
+  <section class="card" data-pane="c:perfil"><form data-validate data-success-toast="Guardaste tu perfil.">
+    <div class="sec"><div><h3>Datos personales</h3><p>Los ve tu equipo y, cuando aceptás una oferta, el proveedor.</p></div><div class="g2 grid"><label class="field">Nombre y apellido<input class="input" required minlength="3" id="p-n"></label><label class="field">Cargo<input class="input" id="p-c"></label><label class="field">Teléfono<input class="input" id="p-t" pattern="[+0-9 ()-]{6,}"></label></div></div>
+    <div class="sec"><div><h3>Correo</h3><p>Te mandamos un enlace al correo nuevo para confirmarlo.</p></div><div class="g2 grid"><label class="field">Correo<input class="input" readonly id="p-e"></label><label class="field">Correo nuevo<input class="input" type="email" placeholder="nombre@empresa.example"></label></div></div>
+    <div class="sec"><div></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary">Guardar cambios</button></div></div>
+  </form></section>
+
+  <section class="card" data-pane="c:empresa" hidden><form data-validate data-success-toast="Guardaste los datos de la empresa.">
+    <div class="sec"><div><h3>Empresa</h3><p>Sale en los presupuestos que emitís y en las solicitudes a proveedores.</p></div><div class="g2 grid"><label class="field">Razón social<input class="input" required id="e-n"></label><label class="field">CUIT<input class="input" required pattern="[0-9]{2}-[0-9]{8}-[0-9]" id="e-c"><span class="xs muted">Con guiones: 30-12345678-9.</span></label><label class="field">Provincia<input class="input" id="e-p"></label><label class="field">Ciudad<input class="input" id="e-ci"></label></div></div>
+    <div class="sec"><div></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary">Guardar cambios</button></div></div>
+  </form></section>
+
+  <section class="card" data-pane="c:marcas" hidden>
+    <div class="sec"><div><h3>Marcas preferidas</h3><p>En orden: cuando varias cotizan lo mismo, gana la de arriba.</p></div><div><div id="pref" class="col gap-8"></div><div class="row mt-8"><select class="select" id="pref-s" aria-label="Agregá las que quieras priorizar"><option value="">Agregá las que quieras priorizar</option><option>Siemens</option><option>Steck</option><option>Zoloda</option></select></div></div></div>
+    <div class="sec"><div><h3>Marcas bloqueadas</h3><p>Dejan de ofrecerse al elegir marca.</p></div><div><div id="blk" class="col gap-8"></div><div class="row mt-8"><select class="select" id="blk-s" aria-label="Agregá las que no quieras comprar"><option value="">Agregá las que no quieras comprar</option><option>Genérico</option><option>Baw</option></select></div></div></div>
+  </section>
+
+  <section class="card" data-pane="c:preferencias" hidden><form data-validate data-success-toast="Guardaste tus preferencias.">
+    <div class="sec"><div><h3>Tu perfil de venta</h3><p>Es lo que ve el ingeniero cuando compara proveedores.</p></div><div class="g2 grid"><label class="field" style="grid-column:span 2">Descripción corta<input class="input" required minlength="10" value="Distribuidor de materiales eléctricos para obras e industria en la Patagonia."></label><label class="field">Marcas que representás<input class="input" value="Schneider, ABB, Siemens, Zoloda"></label><label class="field">Zonas de entrega<input class="input" value="Neuquén y Alto Valle"></label><label class="field">Pedido mínimo (ARS)<input class="input" type="number" min="0" value="150000"></label><label class="field">Plazo de entrega habitual (días)<input class="input" type="number" min="0" value="3"></label></div></div>
+    <div class="sec"><div></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary">Guardar cambios</button></div></div></form>
+  </section>
+
+  <section class="card" data-pane="c:consumo-ia" hidden>
+    <div class="sec"><div><h3>Este mes</h3><p id="ia-scope">Es de la organización: lo comparte todo el equipo.</p></div><div><div id="tope-note"></div><div class="g3 grid"><div class="kpi"><div class="k">Gastado</div><div class="v" id="ia-g"></div></div><div class="kpi"><div class="k">Tope del mes</div><div class="v">US$ 60,00</div></div><div class="kpi"><div class="k">Disponible</div><div class="v" id="ia-d"></div></div></div><div class="bar blue mt-16" style="height:10px"><i id="ia-b"></i></div></div></div>
+    <div class="sec"><div><h3>Por área</h3><p>Dónde se usó la IA este mes.</p></div><table class="tbl"><thead><tr><th>Área</th><th class="num">Llamadas</th><th class="num">Gasto</th></tr></thead><tbody id="ia-t"></tbody></table></div>
+    <form class="sec" data-validate data-success-toast="Guardaste el tope mensual."><div><h3>Tope mensual</h3><p>Al llegar, la IA se frena hasta el mes siguiente o hasta que lo subas.</p></div><div class="g2 grid"><label class="field">Tope mensual (US$)<input class="input" type="number" min="1" value="60"><span class="xs muted">Dejalo vacío para no tener tope.</span></label><label class="field">Avisarme al (%)<input class="input" type="number" min="1" max="100" value="80"></label><div></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary">Guardar tope</button></div></div></form>
+  </section>
+
+  <section class="card" data-pane="c:plan" hidden><div id="plan"></div></section>
+
+  <section class="card" data-pane="c:notificaciones" hidden>
+    <div class="sec"><div><h3 id="nt-t">Avisos de tus pedidos</h3><p>Por correo. Los avisos de seguridad llegan siempre.</p></div><div class="col" style="gap:14px" id="nt"></div></div>
+  </section>
+
+  <section class="card" data-pane="c:seguridad" hidden>
+    <form class="sec" data-validate data-success-toast="Cambiaste la contraseña."><div><h3>Contraseña</h3><p>Al cambiarla, se cierran tus otras sesiones.</p></div><div class="g2 grid"><label class="field">Contraseña actual<input class="input" type="password" required></label><label class="field">Contraseña nueva<input class="input" type="password" required minlength="8" data-pw></label><div class="pw-rules" style="grid-column:span 2"><span data-rule="len">8 caracteres</span><span data-rule="num">Un número</span><span data-rule="up">Una mayúscula</span></div><div></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary">Cambiar contraseña</button></div></div></form>
+    <div class="sec"><div><h3>Verificación en dos pasos</h3><p>Además de la contraseña, un código de tu app de autenticación.</p></div><div id="mfa"></div></div>
+    <div class="sec"><div><h3>Sesiones</h3><p>Navegadores donde entraste con esta cuenta.</p></div><div class="row between"><span class="sm">3 sesiones abiertas · esta, un celular y una notebook</span><button class="btn btn-outline" data-open="cerrar-todo">Cerrar sesión en todos los dispositivos</button></div></div>
+    <div class="sec"><div><h3>Tus datos</h3><p>Una copia de tus proyectos, BOM y pedidos en un archivo.</p></div><div><button class="btn btn-outline" data-toast="Te mandamos el enlace de descarga por correo (ejemplo).">Pedir una copia de mis datos</button></div></div>
+    <div class="sec"><div><h3>Dar de baja la cuenta</h3><p>Tus datos personales se borran. Lo que es de la organización queda en la organización.</p></div><div><button class="btn btn-danger-o" data-open="baja">Dar de baja mi cuenta</button></div></div>
+  </section>
+</div>
+
+<div class="modal" id="2fa"><div class="dialog wide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Activar la verificación en dos pasos</h2><p>Abrí tu app de autenticación (Google Authenticator, Microsoft Authenticator, 1Password…).</p></div>
+  <div class="dialog-b" id="mfa-b"></div>
+  <div class="dialog-f" id="mfa-f"></div>
+</div></div>
+<div class="modal" id="cerrar-todo"><div class="dialog"><div class="dialog-h"><h2>¿Cerrar todas las sesiones?</h2><p>Vas a tener que volver a entrar en cada dispositivo, también en este.</p></div><div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" data-href="d-login.html">Cerrar sesión en todos los dispositivos</button></div></div></div>
+<div class="modal" id="baja"><div class="dialog"><div class="dialog-h"><h2>¿Dar de baja tu cuenta?</h2><p>No se puede deshacer. Si sos la única dueña de una organización, primero pasale la propiedad a otro miembro.</p></div>
+  <form data-validate id="f-baja"><div class="dialog-b"><label class="field">Escribí BAJA para confirmar<input class="input" required pattern="BAJA"></label></div><div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-danger">Dar de baja</button></div></form></div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, money, esc } = App;
+  const sup = App.isSupplier;
+  const u = sup ? L.supplierUser : L.user, o = sup ? L.supplierOrg : L.org;
+  const tabs = [['perfil', 'Perfil'], ['empresa', 'Empresa']].concat(sup ? [['preferencias', 'Preferencias']] : [['marcas', 'Marcas']]).concat([['consumo-ia', 'Consumo de IA'], ['plan', 'Plan'], ['notificaciones', 'Notificaciones'], ['seguridad', 'Seguridad']]);
+  $('#tabs').innerHTML = tabs.map(([k, t], i) => `<button data-tab="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('');
+  const act = { perfil: 'perfil', seguridad: 'seguridad', notificaciones: 'perfil', 'consumo-ia': 'consumo', plan: 'plan' };
+  document.body.dataset.active = act[Q('seccion')] || '';
+  $('#who').textContent = u.name + ' · ' + u.email;
+  $('#p-n').value = u.name; $('#p-c').value = u.cargo || 'Jefa de proyectos'; $('#p-t').value = u.phone || '+54 341 555 0147'; $('#p-e').value = u.email;
+  $('#e-n').value = o.name; $('#e-c').value = o.cuit; $('#e-p').value = o.province; $('#e-ci').value = o.city;
+  // Marcas
+  const pref = ['Schneider', 'ABB'], blk = [];
+  const rb = () => {
+    $('#pref').innerHTML = pref.length ? pref.map((b, i) => `<div class="brand"><span class="count">${i + 1}</span><b class="grow sm">${b}</b><button class="btn btn-ghost btn-icon btn-sm" data-up="${i}" aria-label="Subir ${b}" ${i ? '' : 'disabled'}>${I('chev-d')}</button><button class="btn btn-ghost btn-icon btn-sm" data-rp="${i}" aria-label="Quitar ${b}">${I('x')}</button></div>`).join('') : '<span class="sm muted">Todavía no priorizaste ninguna marca.</span>';
+    $('#blk').innerHTML = blk.length ? blk.map((b, i) => `<div class="brand"><span class="badge err">${I('ban')}</span><b class="grow sm">${b}</b><button class="btn btn-ghost btn-icon btn-sm" data-rk="${i}" aria-label="Quitar ${b}">${I('x')}</button></div>`).join('') : '<span class="sm muted">No estás bloqueando ninguna marca.</span>';
+    $$('[data-up] svg').forEach(s => s.style.transform = 'rotate(180deg)'); App.report();
+  };
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const up = t.closest('[data-up]'); if (up) { const i = +up.dataset.up; [pref[i - 1], pref[i]] = [pref[i], pref[i - 1]]; rb(); }
+    const rp = t.closest('[data-rp]'); if (rp) { pref.splice(+rp.dataset.rp, 1); rb(); }
+    const rk = t.closest('[data-rk]'); if (rk) { blk.splice(+rk.dataset.rk, 1); rb(); }
+  });
+  $('#pref-s').addEventListener('change', e => { if (e.target.value && !pref.includes(e.target.value)) pref.push(e.target.value); e.target.value = ''; rb(); toast('Guardaste tus marcas preferidas.'); });
+  $('#blk-s').addEventListener('change', e => { if (e.target.value && !blk.includes(e.target.value)) blk.push(e.target.value); e.target.value = ''; rb(); toast('Bloqueaste la marca.'); });
+  rb();
+  // Consumo de IA
+  const tope = Q('estado') === 'tope-alcanzado';
+  const g = tope ? 60 : 31.4;
+  $('#ia-g').textContent = 'US$ ' + g.toFixed(2).replace('.', ','); $('#ia-d').textContent = 'US$ ' + (60 - g).toFixed(2).replace('.', ','); $('#ia-b').style.width = (g / 60 * 100) + '%';
+  if (tope) { $('#ia-b').parentElement.classList.replace('blue', 'err'); $('#tope-note').innerHTML = `<div class="note err" style="margin-bottom:16px">${I('alert')}<span><b>Llegaste al tope del mes.</b> La detección de planos y la lectura con IA quedan frenadas hasta el 1/1/2027 o hasta que subas el tope.</span></div>`; }
+  $('#ia-scope').textContent = sup ? 'Es de tu empresa: lectura de catálogo.' : 'Es de la organización: lo comparte todo el equipo.';
+  $('#ia-t').innerHTML = (sup ? [['Lectura de catálogo', 412, 4.1]] : [['Detección de planos', 23, tope ? 44.2 : 23.1], ['Lectura de BOM', 318, tope ? 11.6 : 6.2], ['Asistente', 54, tope ? 4.2 : 2.1]]).map(([a, n, x]) => `<tr><td>${a}</td><td class="num">${n}</td><td class="num">US$ ${x.toFixed(2).replace('.', ',')}</td></tr>`).join('');
+  // Plan
+  let pl = 'std';
+  const rp = () => {
+    $('#plan').innerHTML = sup ? `<div class="sec"><div><h3>Tu plan de proveedor</h3><p>Standard o Pro. En esta versión el pago no está integrado y los precios son de ejemplo.</p></div><div><div class="g3 grid"><div class="kpi"><div class="k">Plan actual</div><div class="v" style="font-size:1.1rem">Standard</div></div><div class="kpi"><div class="k">Leads sin cargo</div><div class="v">5 / mes</div></div><div class="kpi"><div class="k">Después</div><div class="v" style="font-size:1.1rem">${money(3500)} + IVA</div></div></div><button class="btn btn-outline mt-16" data-href="d-prov-leads.html">Ver leads y facturación</button></div></div>`
+      : `<div class="sec"><div><h3>Plan actual</h3><p>Los planes de liard. El de la organización lo paga la organización.</p></div><div><div class="row between"><div><div class="b lg">Business · ${pl === 'std' ? 'Acceso estándar' : 'Acceso Premium'}</div><div class="sm muted">5 asientos · ${pl === 'std' ? 'US$ 45' : 'US$ 189'} por asiento por mes + IVA · renueva el 1/1/2027</div></div><span class="badge ok lg">Activo</span></div>
+        <div class="mt-16"><div class="row between sm"><span>Componentes del ciclo</span><b>4.120 de ${pl === 'std' ? '7.500' : '37.500'}</b></div><div class="bar blue mt-4"><i style="width:${pl === 'std' ? 55 : 11}%"></i></div></div></div></div>
+        <div class="sec"><div><h3>Cambiar de plan</h3><p>Elegí el plan de la organización. El cambio rige desde el próximo ciclo.</p></div><div class="g2 grid">${[['std', 'Acceso estándar', '1.500 componentes por asiento', 'US$ 45'], ['pre', 'Acceso Premium', '7.500 componentes por asiento', 'US$ 189']].map(([k, t, d, p]) => `<div class="plan-opt ${pl === k ? 'on' : ''}" data-pl="${k}"><b>${t}</b><div class="sm muted">${d}</div><div class="b mt-8">${p} <span class="xs muted">/ asiento / mes</span></div></div>`).join('')}<div class="note warn" style="grid-column:span 2">${I('info')}<span>Documento de demostración: no es un comprobante fiscal y no se cobró nada.</span></div></div></div>`;
+    App.icons($('#plan')); App.report();
+  };
+  $('#plan').addEventListener('click', e => { const p = e.target.closest('[data-pl]'); if (p && p.dataset.pl !== pl) { pl = p.dataset.pl; rp(); toast('Cambiaste el plan. Rige desde el próximo ciclo.'); } });
+  rp();
+  // Notificaciones
+  $('#nt-t').textContent = sup ? 'Avisos de tus solicitudes' : 'Avisos de tus pedidos';
+  $('#nt').innerHTML = (sup ? ['Llega una solicitud nueva', 'Una solicitud vence mañana', 'El comprador decidió tu oferta'] : ['Un proveedor mandó su oferta', 'Un proveedor rechazó el pedido', 'Terminó de procesarse un plano', 'Resumen semanal del equipo']).map((t, i) => `<div class="row between"><span class="sm">${t}</span><button type="button" class="switch ${i < 3 ? 'on' : ''}" role="switch" aria-checked="${i < 3}" aria-label="${t}"></button></div>`).join('');
+  document.addEventListener('change', e => { if (e.target.closest('#nt .switch')) toast('Guardaste tus avisos.'); });
+  // 2FA
+  let mfaOn = Q('estado') === '2fa-activa', step = 1;
+  const rm = () => {
+    $('#mfa').innerHTML = mfaOn ? `<div class="row between"><span class="badge ok lg">${I('shield')}Activa</span><div class="row"><button class="btn btn-outline btn-sm" id="regen">Generar códigos de recuperación nuevos</button><button class="btn btn-danger-o btn-sm" id="off">Desactivar</button></div></div><p class="xs muted mt-8">Los que tenés dejan de servir al generar nuevos. Confirmá con un código.</p>`
+      : `<div class="row between"><span class="badge outline lg">Desactivada</span><button class="btn btn-primary" data-open="2fa">Activar</button></div>`;
+    $('#mfa-b').innerHTML = step === 1 ? `<div class="row" style="gap:24px;align-items:flex-start"><div class="qr" role="img" aria-label="Código QR para la app de autenticación"></div><div class="col gap-8"><b class="sm">Escaneá el código QR o cargá la clave a mano.</b><span class="xs muted">Clave para cargar a mano</span><code class="mono sm">JBSW Y3DP EHPK 3PXP</code><label class="field mt-8">Código de la app<input class="input mono" id="code" inputmode="numeric" placeholder="000000" maxlength="6"><span class="xs muted">Ingresá el código de seis dígitos que te muestra la app.</span></label><span class="err-msg" id="code-e" hidden>El código tiene seis dígitos.</span></div></div>`
+      : `<b>Guardá estos códigos ahora</b><p class="sm muted">Cada uno sirve una vez si perdés el teléfono. No los vamos a volver a mostrar.</p><div class="codes">${['7KQ2-9XHD', 'M4PA-2RTE', 'Z8CN-L6WB', 'H3VY-0QJF', 'T5EU-8KSM', 'R2DG-4NWA', 'P9LX-7CBQ', 'W6HF-3ZRT'].map(c => `<span>${c}</span>`).join('')}</div>`;
+    $('#mfa-f').innerHTML = step === 1 ? '<button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="verify">Verificar y activar</button>' : '<button class="btn btn-outline" data-toast="Copiados.">Copiar</button><button class="btn btn-primary" id="done">Ya los guardé</button>';
+    App.icons(); App.report();
+  };
+  document.addEventListener('click', e => {
+    if (e.target.closest('#verify')) { if (!/^\d{6}$/.test($('#code').value)) { $('#code-e').hidden = false; return; } step = 2; rm(); }
+    if (e.target.closest('#done')) { App.close('2fa'); mfaOn = true; step = 1; rm(); toast('Activaste la verificación en dos pasos.'); }
+    if (e.target.closest('#off')) { mfaOn = false; rm(); toast('Desde ahora alcanza con la contraseña o Google para entrar.'); }
+    if (e.target.closest('#regen')) { step = 2; rm(); App.open('2fa'); }
+  });
+  rm();
+  $('#f-baja').addEventListener('valid', () => { location.href = 'd-inicio.html'; });
+  App.icons();
+})();
+</script>
+</body>
+</html>

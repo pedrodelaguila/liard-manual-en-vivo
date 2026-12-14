@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Proyecto · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .pj-grid { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 24px; align-items: start; }
+  .pj-side { position: sticky; top: 16px; }
+  .pj-head h1 { font-size: 2rem; font-weight: 640; letter-spacing: -0.045em; line-height: 1.15; }
+  .pj-ex { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 18px; border: 1px solid rgba(0,88,190,.15); background: rgba(0,88,190,.06); }
+  .pj-ex .tile { width: 32px; height: 32px; border-radius: 12px; display: grid; place-items: center; background: var(--landing-gradient); color: #fff; box-shadow: var(--landing-cta-shadow); flex: none; }
+  .pj-ex .tile .ic { width: 16px; height: 16px; }
+  /* Tabla de referencia */
+  .rt-top { display: flex; gap: 16px; align-items: flex-start; }
+  .rt-foot { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--border); margin-top: 16px; padding-top: 12px; }
+  .rt-foot .grow { flex: 1; }
+  /* Planos */
+  .pl-head { display: flex; align-items: center; gap: 12px; padding: 20px 24px 16px; }
+  .pl-head h2 { font-size: 1.222rem; font-weight: 640; letter-spacing: -0.03em; }
+  .pl-prog { display: flex; height: 3px; background: var(--secondary-100); }
+  .pl-prog i { display: block; height: 100%; transition: width .4s; }
+  .pl-tools { padding: 14px 24px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; background: rgba(245,245,245,.45); }
+  .pl-chips { display: inline-flex; gap: 2px; padding: 4px; background: var(--muted); border: 1px solid var(--border-70); border-radius: 999px; max-width: 100%; overflow-x: auto; }
+  .pl-chips button { border: 0; background: none; height: 32px; padding: 0 12px; border-radius: 999px; font-size: .722rem; font-weight: 500; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .pl-chips button.on { background: #fff; color: var(--foreground); font-weight: 600; box-shadow: var(--shadow-selected); }
+  .pl-chips .n { font-family: var(--mono); font-weight: 600; }
+  .pl-chips .n.err { color: var(--destructive); }
+  .pl-search { display: flex; align-items: center; gap: 12px; }
+  .pl-search .input-ic { flex: 1; }
+  .pl-search .input { height: 40px; border-radius: 999px; }
+  .pl-search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+  .pl-row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--border-70); cursor: pointer; }
+  .pl-row:hover { background: rgba(244,244,252,.7); }
+  .pl-row:last-child { border-bottom: 0; }
+  .pl-row.sel { background: var(--landing-volt-soft); }
+  .pl-row input[type=checkbox], .pl-tools input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; flex: none; }
+  .pl-row .badge { min-width: 104px; justify-content: flex-start; }
+  .pl-row .sub { font-size: .722rem; color: var(--muted-foreground); }
+  .pl-row .sub.err { color: var(--destructive); }
+  .pl-row .sub.warn { color: var(--warning-foreground); }
+  .pl-row .bar { height: 5px; margin-top: 6px; max-width: 280px; }
+  .pl-mult { font-family: var(--mono); font-size: .722rem; border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; background: #fff; }
+  .pl-bulk { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 16px; background: var(--landing-volt-soft); border: 1px solid rgba(0,88,190,.2); }
+  /* BOM */
+  .bom-list { max-height: 420px; overflow-y: auto; border-top: 1px solid var(--border); }
+  .bom-li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 24px; border-bottom: 1px solid var(--border-70); font-size: .833rem; }
+  .bom-li:last-child { border-bottom: 0; }
+  .bom-li .q { margin-left: auto; font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+  .before { border: 1px solid rgba(245,158,11,.45); background: var(--warning-surface); border-radius: 18px; padding: 14px 16px; color: var(--warning-foreground); }
+  .before .row { gap: 8px; font-size: .833rem; }
+  /* Recorte */
+  .crop-modal { padding: 24px; align-items: center; }
+  .crop-dlg { width: 1380px; max-width: 100%; height: 860px; max-height: calc(100vh - 48px); background: #fff; border-radius: 24px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; overflow: hidden; animation: pop .16s ease-out; }
+  .crop-top { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+  .crop-top .ttl { font-size: 1rem; color: var(--muted-foreground); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .crop-top .ttl b { color: var(--foreground); font-size: 1.222rem; letter-spacing: -0.03em; }
+  .crop-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 384px; min-height: 0; }
+  .crop-left { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--border); }
+  .crop-tb { display: flex; justify-content: center; gap: 10px; padding: 8px; border-bottom: 1px solid var(--border); }
+  .crop-tb .grp { display: inline-flex; gap: 2px; padding: 4px; background: var(--muted); border-radius: 999px; border: 1px solid var(--border-70); }
+  .crop-tb .grp button { border: 0; background: none; height: 34px; padding: 0 14px; border-radius: 999px; font-weight: 500; font-size: .833rem; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; }
+  .crop-tb .grp button.on { background: #fff; color: var(--primary); box-shadow: var(--shadow-selected); }
+  .crop-tb .grp button.ic-only { padding: 0 10px; }
+  .vp { position: relative; flex: 1; overflow: hidden; background: #fff; cursor: grab; user-select: none; }
+  .vp.drag { cursor: grabbing; }
+  .vp.draw { cursor: crosshair; }
+  .vp .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .vp .stage svg { display: block; }
+  .vp-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: .778rem; color: var(--muted-foreground); display: flex; gap: 8px; align-items: center; box-shadow: var(--shadow-surface); white-space: nowrap; }
+  .zone { position: absolute; border: 2px solid var(--primary); background: rgba(0,88,190,.08); border-radius: 2px; }
+  .zone .zl { position: absolute; left: -2px; top: -22px; background: var(--primary); color: #fff; font-size: 12px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; font-family: var(--mono); }
+  .zone.sug { border: 2px dashed var(--warning); background: rgba(245,158,11,.06); cursor: pointer; }
+  .zone.sug .zl { background: var(--warning); color: var(--warning-solid-foreground); }
+  .zone.queued { border-color: var(--success); background: rgba(0,153,107,.07); }
+  .zone.queued .zl { background: var(--success); }
+  .crop-status { display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-top: 1px solid var(--border); font-size: .778rem; color: var(--muted-foreground); }
+  .crop-status .coords { margin-left: auto; font-family: var(--mono); font-size: .722rem; display: flex; gap: 22px; }
+  .crop-right { display: flex; flex-direction: column; min-height: 0; background: rgba(245,245,245,.5); }
+  .crop-right .rh { padding: 14px 18px; border-bottom: 1px solid var(--border); font-weight: 640; font-size: 1.056rem; display: flex; gap: 8px; align-items: center; background: #fff; }
+  .crop-steps { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .cstep { background: #fff; border: 1px solid var(--border-70); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .cstep.cur { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary-15); }
+  .cstep .sh { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: .889rem; padding-bottom: 8px; border-bottom: 1px solid var(--border-70); }
+  .cstep .sn { width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: .667rem; }
+  .cq { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); font-size: .833rem; }
+  .crop-foot { padding: 14px 18px; border-top: 1px solid var(--border); background: #fff; }
+  .choice-opt { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--border); border-radius: 18px; cursor: pointer; text-align: left; background: #fff; width: 100%; }
+  .choice-opt:hover { border-color: rgba(0,88,190,.4); background: var(--landing-volt-soft); }
+  /* Dibujo CAD */
+  .ck { stroke: var(--foreground); } .cr { stroke: var(--red-500); } .cg { stroke: var(--green-500); } .cb { stroke: var(--primary); }
+  .tk { fill: var(--foreground); font-family: var(--mono); } .tb { fill: var(--primary); font-family: var(--mono); } .tr { fill: var(--red-500); font-family: var(--mono); }
+  .brand-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: .833rem; }
+  .brand-chip button { border: 0; background: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: var(--muted-foreground); }
+  .brand-chip button:hover { background: var(--muted); }
+  .brand-chip.inh { background: var(--muted); color: var(--muted-foreground); padding-right: 12px; }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page">
+  <div id="ex-banner"></div>
+  <section class="flow" id="flow"></section>
+
+  <header class="panel pj-head col gap-16">
+    <div><span class="back" data-href="d-proyectos.html"><span data-i="arrow-l"></span>Volver a proyectos</span></div>
+    <h1 id="pj-name">Edificio Central Torre A</h1>
+    <div class="row gap-8">
+      <button class="btn btn-outline" data-href="d-presupuesto.html"><span data-i="calc"></span>Presupuesto final</button>
+      <button class="btn btn-outline" data-open="marcas"><span data-i="tag"></span>Marcas del proyecto</button>
+    </div>
+  </header>
+
+  <div id="ai-banner"></div>
+
+  <div class="pj-grid">
+    <div class="col gap-24">
+      <section class="card pad" id="rt-card"></section>
+
+      <section class="card" id="plans-card" style="overflow:hidden">
+        <div class="pl-head">
+          <span class="icon-tile sm"><span data-i="layers"></span></span>
+          <h2>Planos</h2><span class="count" id="pl-total"></span>
+          <span class="grow"></span>
+          <button class="btn btn-outline btn-sm w-proc" id="btn-proc-all"><span data-i="play"></span>Procesar pendientes</button>
+          <button class="btn btn-outline w-write" data-open="subir-planos" title="Subir planos DXF, DWG o PDF y recortar sus tableros"><span data-i="upload"></span>Subir planos</button>
+        </div>
+        <div class="pl-prog" id="pl-prog"></div>
+        <div id="pl-body"></div>
+      </section>
+    </div>
+
+    <aside class="pj-side">
+      <section class="card" id="bom-card"></section>
+    </aside>
+  </div>
+</div>
+
+<!-- Menús -->
+<div class="menu" id="m-plan">
+  <div class="mi" data-act="detail"><span data-i="external"></span>Ver página de detalles</div>
+  <div class="mi" data-act="quick"><span data-i="eye"></span>Abrir visor rápido</div>
+  <div class="mi w-write" data-act="reps"><span data-i="layers"></span>Editar repeticiones…</div>
+  <div class="ms"></div>
+  <div class="mi" data-act="dl-bom"><span data-i="file-sheet"></span>Descargar BOM del plano</div>
+  <div class="mi" data-act="dl-plan"><span data-i="download"></span>Descargar plano</div>
+  <div class="ms"></div>
+  <div class="mi danger w-write" data-act="delete"><span data-i="trash"></span>Eliminar plano</div>
+</div>
+<div class="menu" id="m-export" data-align="end">
+  <div class="mi" data-toast="Se descargó «BOM Edificio Central Torre A.csv»."><span data-i="file-sheet"></span>CSV (.csv)</div>
+  <div class="mi" data-toast="Se descargó «BOM Edificio Central Torre A.xlsx»."><span data-i="file-sheet"></span>Excel (.xlsx)</div>
+</div>
+
+<!-- Marcas del proyecto -->
+<div class="modal" id="marcas"><div class="dialog wide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Marcas del proyecto</h2><p>Tus reglas de cuenta, con las de esta obra pisándolas marca por marca.</p></div>
+  <div class="dialog-b">
+    <div class="grid g2">
+      <div class="col gap-8">
+        <div><div class="b">Preferidas en esta obra</div><div class="xs muted">En orden, y por encima de las de tu cuenta.</div></div>
+        <div class="row wrap gap-6" id="br-pref"></div>
+        <div class="row gap-6"><input class="input sm grow" id="br-pref-in" list="br-all" placeholder="Agregá las que quieras priorizar acá" aria-label="Agregar marca preferida"><button class="btn btn-outline btn-icon" data-add="pref" aria-label="Agregar" title="Agregar"><span data-i="plus"></span></button></div>
+      </div>
+      <div class="col gap-8">
+        <div><div class="b">Bloqueadas en esta obra</div><div class="xs muted">Dejan de ofrecerse aunque las prefieras en tu cuenta.</div></div>
+        <div class="row wrap gap-6" id="br-block"></div>
+        <div class="row gap-6"><input class="input sm grow" id="br-block-in" list="br-all" placeholder="Agregá las que no quieras comprar acá" aria-label="Agregar marca bloqueada"><button class="btn btn-outline btn-icon" data-add="block" aria-label="Agregar" title="Agregar"><span data-i="plus"></span></button></div>
+      </div>
+    </div>
+    <div class="card pad" style="box-shadow:none;background:var(--muted)">
+      <div class="xs b muted" style="text-transform:uppercase;letter-spacing:.06em">Cómo queda</div>
+      <div class="sm mt-8" id="br-result"></div>
+    </div>
+  </div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary w-write" id="br-save">Guardar</button></div>
+</div></div>
+<datalist id="br-all"><option>Schneider</option><option>ABB</option><option>Siemens</option><option>WEG</option><option>Finder</option><option>Zoloda</option><option>Genrod</option><option>Legrand</option><option>Steck</option><option>Sica</option></datalist>
+
+<!-- Tabla de referencia -->
+<div class="modal" id="subir-tabla"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="st-title">Subir la tabla de referencia</h2><p>La tabla es la leyenda que traduce los bloques del plano a materiales. Elegí de dónde sale la de este proyecto.</p></div>
+  <div class="dialog-b">
+    <button class="choice-opt" id="st-file"><span class="icon-tile sm"><span data-i="upload"></span></span><span><span class="b" style="display:block">Ya tengo un archivo con la tabla de referencia</span><span class="xs muted">Elegís el .dxf, .dwg o .pdf de tu computadora y queda como tabla activa del proyecto. Un PDF o un DWG se convierte a DXF al subirlo.</span></span></button>
+    <button class="choice-opt" id="st-crop"><span class="icon-tile sm" data-x="scissors"></span><span><span class="b" style="display:block">Recortar la tabla de referencia</span><span class="xs muted">Abrís un plano completo y recortás la leyenda de símbolos con la tijera.</span></span></button>
+  </div>
+</div></div>
+<div class="modal" id="ver-tabla"><div class="dialog wide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="vt-title">Tabla de referencias Torre A.dxf</h2><p>Cada bloque del plano y el componente que representa en esta obra.</p></div>
+  <div class="dialog-b"><div class="card" style="box-shadow:none;overflow:hidden"><table class="tbl"><thead class="tbl-head"><tr><th>Bloque</th><th>Lo que dice la leyenda</th><th>Componente</th></tr></thead><tbody id="vt-body"></tbody></table></div></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-toast="Descargando la tabla de referencia en DXF…"><span data-i="download"></span>Descargar DXF</button><button class="btn btn-primary" data-close>Cerrar</button></div>
+</div></div>
+<div class="modal" id="borrar-tabla"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Eliminar tabla de referencia</h2><p id="bt-text"></p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-danger" id="bt-ok">Eliminar tabla</button></div>
+</div></div>
+
+<!-- Subir planos -->
+<div class="modal" id="subir-planos"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Subir planos</h2><p>Elegí planos DXF, DWG o PDF: cada uno se abre en el recorte para separar sus tableros.</p></div>
+  <div class="dialog-b">
+    <div class="dropzone" id="sp-drop" role="button" tabindex="0" aria-label="Elegir planos">
+      <span class="icon-tile" style="margin:0 auto 10px">I</span>
+      <div class="b">Soltar planos aquí</div>
+      <div class="xs muted mt-4">Archivos .dxf, .dwg o .pdf</div>
+      <button class="btn btn-cta btn-sm mt-12" type="button"><span data-i="upload"></span>Elegir archivos</button>
+    </div>
+    <div id="sp-single" class="col gap-8" hidden>
+      <div class="sm">Se subirá el siguiente archivo al proyecto:</div>
+      <div class="cq"><span data-i="file-code"></span><span class="grow b">TS-Iluminacion-Exterior.dxf</span><span class="xs muted">1,8 MB</span></div>
+    </div>
+    <button class="link sm" id="sp-one" style="border:0;background:none;padding:0;text-align:left">El archivo tiene un solo tablero: subirlo sin recortar</button>
+  </div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="sp-confirm" hidden>Confirmar subida de planos</button></div>
+</div></div>
+
+<!-- Recortando tableros -->
+<div class="modal crop-modal" id="recortar"><div class="crop-dlg">
+  <div class="crop-top">
+    <button class="btn btn-outline" id="cr-back"><span data-i="arrow-l"></span>Elegir otro plano</button>
+    <span class="icon-tile sm" data-x="scissors"></span>
+    <span class="ttl"><span id="cr-ttl">Recortando tableros:</span> <b id="cr-file">TDE-Subsuelo.dxf</b></span>
+    <span class="grow"></span>
+    <span class="sm muted trunc" style="max-width:360px" id="cr-hint">Seleccioná la zona del tablero y guardalo en cola o incorporalo</span>
+    <button class="btn btn-soft btn-sm" data-toast="Tour del recorte: elegí la zona con «Recortar tablero», nombrala y guardala en la cola. Al final, incorporá la cola al proyecto."><span data-i="compass"></span>¿Cómo se recorta?</button>
+    <button class="btn btn-ghost btn-icon" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  </div>
+  <div class="crop-body">
+    <div class="crop-left">
+      <div class="crop-tb">
+        <div class="grp"><button class="on" data-mode="move"><span data-x="hand"></span>Mover</button><button data-mode="draw" id="cr-mode-draw"><span data-i="crop"></span><span id="cr-mode-lbl">Recortar tablero</span></button></div>
+        <div class="grp"><button data-vz="fit"><span data-i="maximize"></span>Ajustar</button><button class="ic-only" data-vz="in" aria-label="Acercar"><span data-i="zoom-in"></span></button><button class="ic-only" data-vz="out" aria-label="Alejar"><span data-i="zoom-out"></span></button></div>
+      </div>
+      <div class="vp" id="cr-vp"><div class="stage" id="cr-stage"></div>
+        <div class="vp-hint"><span data-i="info"></span>Arrastrá para mover el plano · Rueda del mouse para acercar</div>
+      </div>
+      <div class="crop-status"><span class="dot ok pulse" id="cr-dot"></span><span id="cr-status">Buscando los tableros del plano para sugerirlos...</span>
+        <span class="coords"><span id="cr-xy">X: — Y: —</span><span id="cr-wh">W: — × H: —</span><span id="cr-zoom">ZOOM: 100%</span></span></div>
+    </div>
+    <div class="crop-right">
+      <div class="rh"><span data-x="scissors"></span><span id="cr-rh">Recorte de tableros</span></div>
+      <div class="crop-steps">
+        <div class="cstep cur" id="cs1">
+          <div class="sh"><span class="sn">1</span><span id="cs1-t">Elegí la zona del tablero</span></div>
+          <button class="btn btn-primary btn-block" id="cr-draw"><span data-i="crop"></span><span id="cr-draw-lbl">Recortar tablero</span></button>
+          <div class="xs muted">Con el teclado: Enter sobre el plano marca la zona; flechas y Mayús+flechas la ajustan.</div>
+          <div class="xs" id="cr-zone-info" hidden></div>
+        </div>
+        <div class="cstep" id="cs2">
+          <div class="sh"><span class="sn">2</span><span>Nombrá y guardá el tablero</span></div>
+          <div class="field"><label for="cr-name">Nombre del tablero / plano</label><input class="input sm mono" id="cr-name" placeholder="ej. Tablero_TGBT_01"><span class="err-msg" id="cr-name-err">Escribí el nombre del tablero.</span></div>
+          <button class="btn btn-primary btn-block" id="cr-save" disabled><span data-i="plus"></span>Guardar y recortar otro</button>
+          <button class="btn btn-outline btn-block" id="cr-only" disabled><span data-i="check"></span>Incorporar solo este tablero</button>
+        </div>
+        <div class="cstep" id="cs3">
+          <div class="sh"><span class="sn">3</span><span>Tableros en cola (<span id="cr-qn">0</span>)</span></div>
+          <div id="cr-queue" class="col gap-6"></div>
+          <div id="cr-sugs"></div>
+        </div>
+        <div class="note info" id="cr-ref-note" hidden><span data-i="info"></span><span>Seleccioná una sola zona: el recorte reemplaza la tabla de referencia entera.</span></div>
+      </div>
+      <div class="crop-foot"><button class="btn btn-cta btn-block btn-lg" id="cr-incorp" disabled><span data-i="upload"></span><span id="cr-incorp-lbl">Incorporar 0 tableros al proyecto</span></button></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- Procesar pendientes -->
+<div class="modal" id="procesar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="pr-title">Procesar planos</h2><p id="pr-text"></p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-cta" id="pr-ok">Procesar</button></div>
+</div></div>
+<!-- Eliminar plano(s) -->
+<div class="modal" id="eliminar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="el-title">Eliminar plano</h2><p id="el-text"></p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-danger" id="el-ok">Eliminar plano</button></div>
+</div></div>
+<!-- Repeticiones -->
+<div class="modal" id="reps"><form class="dialog" id="reps-form" data-validate>
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Editar repeticiones</h2><p id="reps-text">Cuántas veces entra este tablero en la obra: multiplica sus cantidades en el BOM.</p></div>
+  <div class="dialog-b"><div class="field"><label for="reps-in">Repeticiones en la obra</label><div><span class="stepper-num"><button type="button" data-step="-1" aria-label="Una repetición menos"><span data-i="minus"></span></button><input id="reps-in" type="number" min="1" max="999" value="1" required aria-label="Repeticiones"><button type="button" data-step="1" aria-label="Una repetición más"><span data-i="plus"></span></button></span></div><span class="err-msg">Ingresá un número entre 1 y 999.</span></div></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary">Guardar multiplicador</button></div>
+</form></div>
+<!-- Visor rápido -->
+<div class="modal" id="rapido"><div class="dialog xwide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="rq-title">Visor rápido</h2><p>Una mirada al plano sin salir de la lista.</p></div>
+  <div class="dialog-b"><div class="card" style="box-shadow:none;height:470px;overflow:hidden" id="rq-svg"></div></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cerrar</button><button class="btn btn-primary" id="rq-open"><span data-i="external"></span>Ver página de detalles</button></div>
+</div></div>
+<!-- Borrar ejemplo -->
+<div class="modal" id="borrar-ejemplo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>¿Borrar el proyecto de ejemplo?</h2><p>«Ejemplo · Edificio Central Torre A» se borra del todo, sin pasar por la papelera. Si lo querés de nuevo, lo abrís desde Ayuda.</p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-danger" id="be-ok"><span data-i="trash"></span>Borrar ejemplo</button></div>
+</div></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const estado = Q('estado');
+  const EX = Q('ejemplo') === '1';
+  const NUEVO = estado === 'nuevo';
+  const AI_OFF = estado === 'ia-agotada';
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const XI = {
+    scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+    hand: '<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+    flask: '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
+  };
+  const X = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + XI[n] + '</svg>';
+  const RO_MSG = 'El proyecto de ejemplo es de solo lectura: no se puede procesar, cotizar ni pedir desde él.';
+  const AI_MSG = 'Llegaste al tope de IA del mes. Lo ya procesado se conserva: podés seguir a mano o subir el tope en Mi cuenta → Consumo de IA.';
+
+  /* ---------- Datos ---------- */
+  const projName = NUEVO ? 'Edificio Norte — Torre B' : EX ? 'Ejemplo · Edificio Central Torre A' : 'Edificio Central Torre A';
+  $('#pj-name').textContent = projName;
+  document.title = projName + ' · liard';
+
+  let refTable = NUEVO ? null : { name: 'Tabla de referencias Torre A.dxf', updated: '09/12/2026, 11:20' };
+  const st0 = { 'Revisado': 'reviewed', 'Listo': 'ready', 'Error': 'pending' };
+  let plans = NUEVO ? [] : L.plans.map(p => ({ id: p.id, file: p.file, board: p.board, status: st0[p.status], reps: p.reps, comps: p.comps, unresolved: p.unresolved || 0, updated: p.updated.split(' ')[0], progress: 0 }));
+  const P = id => plans.find(p => p.id === id);
+  if (estado === 'error' || EX) { const a = P('ts-asc'); a.status = 'error'; }
+  if (EX) { P('ts-asc').status = 'ready'; P('ts-asc').comps = 31; }
+  if (estado === 'procesando') {
+    P('ts-asc').status = 'processing'; P('ts-asc').progress = 34; P('ts-asc').started = 'hace 2 min';
+    P('ts-bomb').status = 'processing'; P('ts-bomb').progress = 71; P('ts-bomb').started = 'hace 4 min';
+    P('ts-coch').status = 'queued';
+  }
+  const ERR_LBL = 'Plano muy grande';
+  const errMsg = p => 'El plano "' + p.file + '" es demasiado grande para procesarlo entero. Dividilo en tableros más chicos.';
+
+  /* ---------- Banners ---------- */
+  if (EX) {
+    $('#ex-banner').innerHTML = '<div class="pj-ex" role="note" aria-label="Proyecto de ejemplo"><span class="tile">' + X('flask') + '</span><p class="grow sm"><b>Proyecto de ejemplo · solo lectura.</b> <span class="muted">Lo que hagas acá no se guarda ni gasta.</span></p><button class="btn btn-ghost btn-sm" data-open="borrar-ejemplo">' + I('trash') + 'Borrar ejemplo</button></div>';
+  } else $('#ex-banner').remove();
+  if (AI_OFF) {
+    $('#ai-banner').innerHTML = '<div class="note err" role="status">' + I('alert') + '<span><b>Llegaste al tope de IA del mes</b> (US$ 50,00). Lo ya procesado se conserva; los planos nuevos no se procesan y las líneas se completan a mano. <a class="link" style="color:inherit;text-decoration:underline" data-href="d-cuenta.html?seccion=consumo-ia">Ver consumo de IA</a></span></div>';
+  } else $('#ai-banner').remove();
+  $('#be-ok').addEventListener('click', () => { App.close('borrar-ejemplo'); toast('Borraste el proyecto de ejemplo. Lo abrís de nuevo desde Ayuda.'); setTimeout(() => location.href = 'd-proyectos.html', 900); });
+
+  /* ---------- Etapas ---------- */
+  function renderFlow() {
+    const done = plans.filter(p => p.status === 'ready' || p.status === 'reviewed').length;
+    const running = plans.filter(p => p.status === 'processing' || p.status === 'queued').length;
+    const errs = plans.filter(p => p.status === 'error').length;
+    const unrev = plans.filter(p => p.status === 'ready').length;
+    let s;
+    if (!plans.length) {
+      s = [['', 'Planos', 'Sin planos'], ['', 'Revisión', 'Después de procesar'], ['', 'Armado del BOM', 'Sin componentes'], ['', 'Cotización', 'Sin cotizar'], ['', 'Pedido', 'Sin pedidos'], ['', 'Presupuesto', 'Sin pedidos']];
+    } else {
+      s = [
+        [running ? 'wait' : errs ? 'warn' : 'done', 'Planos', running ? 'Procesando ' + running + (running === 1 ? ' plano' : ' planos') : errs ? errs + ' plano con error' : done + ' planos procesados'],
+        [unrev ? 'warn' : 'done', 'Revisión', unrev ? unrev + (unrev === 1 ? ' plano sin revisar' : ' planos sin revisar') : done + ' planos revisados'],
+        ['warn', 'Armado del BOM', '2 líneas sin completar'],
+        ['soft', 'Cotización', 'Falta elegir proveedores'],
+        ['wait', 'Pedido', '1 enviado, esperando respuesta'],
+        ['', 'Presupuesto', 'Nada aceptado todavía']];
+    }
+    const hrefs = ['d-proyecto.html', 'd-proyecto.html', 'd-armado.html', 'd-cotizacion.html', 'd-pedidos.html', 'd-presupuesto.html'];
+    const ok = s.filter(x => x[0] === 'done').length;
+    const ic = (st, i) => st === 'done' ? I('check') : st === 'warn' || st === 'soft' ? I('alert') : st === 'wait' ? I('clock') : (i + 1);
+    $('#flow').innerHTML = '<div class="flow-steps" role="list" aria-label="Pasos de la obra">' + s.map((x, i) =>
+      `<div class="flow-step ${x[0]} ${i === 0 ? 'cur' : ''}" role="listitem" data-href="${hrefs[i]}" title="${x[1]}: ${x[2]}"><div class="fs-row"><span class="fs-ic">${ic(x[0], i)}</span><div style="min-width:0"><div class="fs-t trunc">${x[1]}</div><div class="fs-s trunc">${x[2]}</div></div></div></div>`).join('') + '</div>' +
+      '<div class="flow-foot"><span>' + ok + ' de 6 listos</span>' + (plans.length
+        ? '<button class="btn btn-primary btn-sm" data-href="d-armado.html">Siguiente: Armado del BOM ' + I('chev-r') + '</button>'
+        : '<button class="btn btn-primary btn-sm w-write" data-open="subir-planos">' + I('upload') + 'Subir planos</button>') + '</div>';
+  }
+
+  /* ---------- Tabla de referencia ---------- */
+  function renderRT() {
+    const c = $('#rt-card');
+    if (!refTable) {
+      c.innerHTML = `<div class="rt-top"><span class="icon-tile">${I('file-code')}</span><div class="grow">
+        <div class="xs muted">Tabla de referencia</div><h2 class="lg b" style="letter-spacing:-0.02em">Sin tabla de referencia</h2>
+        <div class="xs muted mt-4">Sin ella los planos se procesan igual, con los nombres estándar en vez de los del cliente</div></div></div>
+        <div class="rt-foot"><button class="btn btn-ghost btn-sm w-write" data-open-crop="ref">${X('scissors')}Recortar la tabla de referencia</button><span class="grow"></span>
+        <button class="btn btn-outline btn-sm w-write" id="rt-up" title="Subir la tabla de referencia">${I('upload')}Subir tabla</button></div>`;
+    } else {
+      c.innerHTML = `<div class="rt-top"><span class="icon-tile">${I('file-code')}</span><div class="grow" style="min-width:0">
+        <div class="xs muted">Tabla de referencia</div><h2 class="lg b trunc" style="letter-spacing:-0.02em" title="${refTable.name}">${refTable.name}</h2>
+        <div class="row gap-8 mt-4"><span class="badge ok">${I('check-circle')}Activa</span><span class="xs muted">Actualizada ${refTable.updated}</span></div></div></div>
+        <div class="rt-foot">
+          <button class="btn btn-ghost btn-icon sm" data-open="ver-tabla" aria-label="Ver la tabla de referencia" title="Ver la tabla de referencia">${I('eye', 'ic-4')}</button>
+          <button class="btn btn-ghost btn-icon sm" data-toast="Descargando la tabla de referencia en DXF…" aria-label="Descargar la tabla de referencia en DXF" title="Descargar la tabla de referencia en DXF">${I('download', 'ic-4')}</button>
+          <button class="btn btn-ghost btn-icon sm w-write" id="rt-del" aria-label="Eliminar la tabla de referencia" title="Eliminar la tabla de referencia">${I('trash', 'ic-4')}</button>
+          <span class="grow"></span>
+          <button class="btn btn-outline btn-sm w-write" id="rt-up" title="Reemplazar la tabla de referencia">${I('refresh')}Reemplazar</button></div>`;
+      $('#vt-title').textContent = refTable.name;
+    }
+    applyRO();
+  }
+  $('#rt-card').addEventListener('click', e => {
+    if (e.target.closest('#rt-up')) { $('#st-title').textContent = refTable ? 'Reemplazar la tabla de referencia' : 'Subir la tabla de referencia'; App.open('subir-tabla'); }
+    if (e.target.closest('#rt-del')) { $('#bt-text').textContent = '¿Estás seguro de que deseas eliminar la tabla de referencia "' + refTable.name + '"? Los planos requerirán una tabla activa para normalizar bloques y generar la lista de materiales.'; App.open('borrar-tabla'); }
+  });
+  $('#bt-ok').addEventListener('click', () => { App.close('borrar-tabla'); toast('Tabla de referencia eliminada.'); refTable = null; renderRT(); });
+  $('#st-file').addEventListener('click', () => { App.close('subir-tabla'); refTable = { name: 'Leyenda Torre A rev2.dxf', updated: '13/12/2026, 10:42' }; renderRT(); toast('Tabla de referencia subida: «Leyenda Torre A rev2.dxf» quedó activa.'); });
+  $('#st-crop').addEventListener('click', () => { App.close('subir-tabla'); openCrop('ref'); });
+  $('#vt-body').innerHTML = [['ITM-2P', 'Termomagnética bipolar', 'Interruptor termomagnético'], ['ITM-4P', 'Termomagnética tetrapolar', 'Interruptor termomagnético'], ['DIF-2P', 'Disyuntor diferencial', 'Interruptor diferencial'], ['DPS', 'Descargador de sobretensión', 'Protector de sobretensión'], ['K', 'Contactor', 'Contactor'], ['GM', 'Guardamotor', 'Guardamotor'], ['RT', 'Relé térmico', 'Relé térmico'], ['RA', 'Relé auxiliar', 'Relé auxiliar'], ['TEMP', 'Temporizador', 'Temporizador'], ['BORN', 'Borne de paso', 'Bornera de paso']]
+    .map(r => `<tr><td class="mono xs">${r[0]}</td><td>${r[1]}</td><td><span class="badge info">${r[2]}</span></td></tr>`).join('');
+
+  /* ---------- Planos ---------- */
+  let filter = 'all', search = '', selected = new Set(), curPlan = null, refocus = false;
+  const BADGE = {
+    reviewed: ['ok-solid', 'check-circle', 'Revisado'], ready: ['ok', 'check-circle', 'Listo'],
+    processing: ['info', 'refresh', 'En Proceso'], queued: ['', 'clock', 'Pendiente'],
+    pending: ['', 'clock', 'Pendiente'], error: ['err', 'alert', 'Error'],
+  };
+  const groups = () => ({
+    all: plans, done: plans.filter(p => p.status === 'ready' || p.status === 'reviewed'), unrev: plans.filter(p => p.status === 'ready'),
+    proc: plans.filter(p => p.status === 'processing' || p.status === 'queued'), pend: plans.filter(p => p.status === 'pending'), err: plans.filter(p => p.status === 'error'),
+  });
+  const processable = () => plans.filter(p => p.status === 'pending' || p.status === 'error');
+
+  function rowHtml(p) {
+    const b = BADGE[p.status];
+    const icon = I(b[1], (p.status === 'processing' || p.status === 'queued') ? 'spin' : '');
+    let sub = 'Actualizado ' + p.updated, subCls = '';
+    if (p.status === 'error') { sub = '<b>Error:</b> ' + errMsg(p); subCls = 'err'; }
+    else if (p.status === 'processing') sub = 'Procesando ' + (p.started || 'recién');
+    else if (p.status === 'queued') sub = 'En cola: esperando su turno';
+    else if (p.status === 'pending') sub = 'Todavía no se procesó';
+    else if (p.unresolved) { sub = p.unresolved + (p.unresolved === 1 ? ' símbolo sin identificar' : ' símbolos sin identificar'); subCls = 'warn'; }
+    let quick = '';
+    if (p.status === 'pending') quick = `<button class="btn btn-outline btn-sm w-proc" data-q="proc">${I('play')}Procesar plano</button>`;
+    else if (p.status === 'error') quick = `<button class="btn btn-outline btn-sm w-proc" data-q="proc" title="Reintentar procesamiento">${I('refresh')}Reintentar</button>`;
+    else if (p.status === 'processing' || p.status === 'queued') quick = `<button class="btn btn-ghost btn-icon sm" data-q="cancel" title="Cancelar el procesamiento" aria-label="Cancelar el procesamiento de ${p.file}">${I('x-circle', 'ic-4')}</button>`;
+    return `<div class="pl-row ${selected.has(p.id) ? 'sel' : ''}" data-id="${p.id}" role="button" aria-label="Abrir plano ${p.file}">
+      <input type="checkbox" ${selected.has(p.id) ? 'checked' : ''} aria-label="Seleccionar plano ${p.file}">
+      <span class="badge ${b[0]}">${icon}${b[2]}</span>
+      <div class="grow"><div class="b trunc">${p.file}</div><div class="sub ${subCls}">${sub}</div>
+        ${p.status === 'processing' ? `<div class="bar blue"><i style="width:${p.progress}%"></i></div>` : ''}</div>
+      ${p.reps > 1 ? `<button class="pl-mult" data-q="reps" title="Se repite ${p.reps} veces en el cómputo del proyecto. Tocá para cambiarlo." aria-label="Editar repeticiones de ${p.file}">×${p.reps}</button>` : ''}
+      ${quick}
+      <button class="btn btn-ghost btn-icon sm" data-menu="m-plan" aria-label="Más opciones para ${p.file}">${I('dots-h', 'ic-4')}</button>
+    </div>`;
+  }
+
+  function renderPlans() {
+    const g = groups();
+    $('#pl-total').textContent = plans.length;
+    $('#btn-proc-all').hidden = !processable().length;
+    const seg = [[g.done.length, 'var(--success)'], [g.proc.length, 'var(--primary)'], [g.err.length, 'var(--destructive)']];
+    $('#pl-prog').innerHTML = plans.length ? seg.map(s => `<i style="width:${s[0] / plans.length * 100}%;background:${s[1]}"></i>`).join('') : '';
+    const body = $('#pl-body');
+    if (!plans.length) {
+      body.innerHTML = `<div class="empty" style="padding:40px 24px"><span class="icon-tile" style="border-radius:16px">${I('upload')}</span>
+        <div class="t">No hay planos en este proyecto</div>
+        <div class="d sm">Elegí planos DXF, DWG o PDF: cada uno se abre en el recorte para separar sus tableros. También podés arrastrarlos acá.</div>
+        <button class="btn btn-cta mt-8 w-write" data-open="subir-planos">${I('upload')}Subir planos</button></div>`;
+      applyRO(); return;
+    }
+    const chips = [['all', 'Todos', g.all], ['done', 'Listos', g.done], ['unrev', 'Sin revisar', g.unrev], ['proc', 'En proceso', g.proc], ['pend', 'Pendientes', g.pend], ['err', 'Error', g.err]];
+    const vis = g[filter].filter(p => !search || (p.file + ' ' + (p.status === 'error' ? errMsg(p) : '')).toLowerCase().includes(search));
+    const nSel = selected.size;
+    const selPlans = plans.filter(p => selected.has(p.id));
+    const selProc = selPlans.filter(p => p.status === 'pending' || p.status === 'error').length;
+    const selRev = selPlans.filter(p => p.status === 'ready' && !p.unresolved).length;
+    body.innerHTML = `<div class="pl-tools">
+        <div class="pl-chips" role="group" aria-label="Filtrar planos por estado">${chips.map(c => `<button data-f="${c[0]}" class="${filter === c[0] ? 'on' : ''}" aria-pressed="${filter === c[0]}">${c[1]} <span class="n ${c[0] === 'err' && c[2].length ? 'err' : ''}">${c[2].length}</span></button>`).join('')}</div>
+        ${nSel ? `<div class="pl-bulk"><input type="checkbox" checked id="pl-all" aria-label="Seleccionar todos los planos"><b class="sm">${nSel} ${nSel === 1 ? 'seleccionado' : 'seleccionados'}</b><span class="grow"></span>
+            <button class="btn btn-outline btn-sm w-proc" data-bulk="proc" ${selProc ? '' : 'disabled'}>${I('play')}Procesar ${selProc || ''} ${selProc === 1 ? 'plano' : 'planos'}</button>
+            <button class="btn btn-outline btn-sm w-write" data-bulk="rev" ${selRev ? '' : 'disabled'}>${I('check-circle')}Marcar ${selRev || ''} como revisados</button>
+            <button class="btn btn-outline btn-sm" data-href="d-armado.html">${I('clipboard')}Armar BOM</button>
+            <button class="btn btn-danger-o btn-sm w-write" data-bulk="del">${I('trash')}Eliminar</button></div>`
+        : `<div class="pl-search"><input type="checkbox" id="pl-all" aria-label="Seleccionar todos los planos"><div class="input-ic">${I('search')}<input class="input" id="pl-q" placeholder="Buscar plano o error" aria-label="Buscar plano por nombre o error" value="${search}"><kbd>/</kbd></div><span class="mono xs muted nowrap">${vis.length} ${vis.length === 1 ? 'plano' : 'planos'}</span></div>`}
+      </div>
+      <div id="pl-rows">${vis.length ? vis.map(rowHtml).join('') : `<div class="empty" style="padding:32px"><span class="icon-tile" style="width:40px;height:40px;border-radius:14px;background:var(--muted);color:var(--muted-foreground)">${I('search')}</span><div class="b sm">${search ? 'No se encontraron planos para "' + search + '"' : 'No hay planos en este estado'}</div><div class="xs muted">Prueba cambiando los términos de búsqueda o seleccionando otro filtro de estado.</div></div>`}</div>`;
+    const q = $('#pl-q');
+    if (q && refocus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    refocus = false;
+    $('#btn-proc-all').hidden = !processable().length;
+    applyRO();
+    App.report();
+  }
+
+  $('#pl-body').addEventListener('click', e => {
+    const t = e.target;
+    const f = t.closest('[data-f]'); if (f) { filter = f.dataset.f; renderPlans(); return; }
+    if (t.id === 'pl-all') { if (selected.size) selected.clear(); else plans.forEach(p => selected.add(p.id)); renderPlans(); return; }
+    const bulk = t.closest('[data-bulk]');
+    if (bulk) {
+      const ids = [...selected];
+      if (bulk.dataset.bulk === 'proc') askProcess(plans.filter(p => selected.has(p.id) && (p.status === 'pending' || p.status === 'error')));
+      if (bulk.dataset.bulk === 'rev') { let n = 0; plans.forEach(p => { if (selected.has(p.id) && p.status === 'ready' && !p.unresolved) { p.status = 'reviewed'; n++; } }); selected.clear(); toast(n === 1 ? '1 plano quedó revisado.' : n + ' planos quedaron revisados.'); renderAll(); }
+      if (bulk.dataset.bulk === 'del') askDelete(ids);
+      return;
+    }
+    const row = t.closest('.pl-row'); if (!row) return;
+    const p = P(row.dataset.id);
+    if (t.matches('input[type=checkbox]')) { if (t.checked) selected.add(p.id); else selected.delete(p.id); renderPlans(); return; }
+    const qa = t.closest('[data-q]');
+    if (qa) {
+      if (qa.dataset.q === 'proc') askProcess([p]);
+      if (qa.dataset.q === 'cancel') { p.status = 'pending'; p.progress = 0; toast('Se canceló el procesamiento de «' + p.file + '».'); renderAll(); }
+      if (qa.dataset.q === 'reps') openReps(p);
+      return;
+    }
+    if (t.closest('[data-menu]')) { curPlan = p; return; }
+    location.href = 'd-plano.html?plano=' + p.id;
+  });
+  $('#pl-body').addEventListener('input', e => { if (e.target.id === 'pl-q') { search = e.target.value.toLowerCase(); refocus = true; renderPlans(); } });
+  document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && $('#pl-q')) { e.preventDefault(); $('#pl-q').focus(); } });
+
+  // Menú de cada plano
+  $('#m-plan').addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'); if (!a || !curPlan) return;
+    $('#m-plan').classList.remove('open');
+    const p = curPlan;
+    if (a.dataset.act === 'detail') location.href = 'd-plano.html?plano=' + p.id;
+    if (a.dataset.act === 'quick') { $('#rq-title').textContent = p.file; $('#rq-svg').innerHTML = sheetSVG(true); App.open('rapido'); }
+    if (a.dataset.act === 'reps') openReps(p);
+    if (a.dataset.act === 'dl-bom') toast('Se descargó el BOM de «' + p.board + '» en CSV.');
+    if (a.dataset.act === 'dl-plan') toast('Descargando «' + p.file + '»…');
+    if (a.dataset.act === 'delete') askDelete([p.id]);
+  });
+  $('#rq-open').addEventListener('click', () => { if (curPlan) location.href = 'd-plano.html?plano=' + curPlan.id; });
+
+  function openReps(p) { curPlan = p; $('#reps-in').value = p.reps; $('#reps-text').textContent = 'Cuántas veces entra «' + p.board + '» en la obra: multiplica sus cantidades en el BOM.'; App.open('reps'); }
+  $('#reps-form').addEventListener('valid', () => { curPlan.reps = Math.max(1, +$('#reps-in').value || 1); toast('«' + curPlan.board + '» se repite ' + curPlan.reps + (curPlan.reps === 1 ? ' vez' : ' veces') + ' en la obra.'); renderPlans(); });
+
+  let pendingDel = [];
+  function askDelete(ids) {
+    pendingDel = ids;
+    const t = ids.map(P);
+    const processed = t.some(p => p.status === 'ready' || p.status === 'reviewed');
+    if (t.length === 1) {
+      $('#el-title').textContent = 'Eliminar "' + t[0].file + '"';
+      $('#el-text').textContent = 'El plano y todo lo que se detectó en él se eliminan.' + (processed ? ' Ya está procesado, así que su BOM se borra con él y el consolidado del proyecto se recalcula.' : '') + ' No se puede deshacer.';
+      $('#el-ok').textContent = 'Eliminar plano';
+    } else {
+      $('#el-title').textContent = 'Eliminar ' + t.length + ' planos';
+      $('#el-text').textContent = 'Se eliminan los ' + t.length + ' planos y todo lo que se detectó en ellos.' + (processed ? ' Los que ya están procesados borran su BOM con ellos y el consolidado del proyecto se recalcula.' : '') + ' No se puede deshacer.';
+      $('#el-ok').textContent = 'Eliminar planos';
+    }
+    App.open('eliminar');
+  }
+  $('#el-ok').addEventListener('click', () => {
+    const names = pendingDel.map(id => P(id).file);
+    plans = plans.filter(p => !pendingDel.includes(p.id)); pendingDel.forEach(id => selected.delete(id));
+    App.close('eliminar');
+    toast(names.length === 1 ? 'Plano "' + names[0] + '" eliminado.' : names.length + ' planos eliminados.');
+    renderAll();
+  });
+
+  /* ---------- Cola de procesamiento ---------- */
+  let pendingProc = [];
+  function askProcess(list) {
+    if (AI_OFF) { toast(AI_MSG); return; }
+    if (!list.length) return;
+    pendingProc = list.map(p => p.id);
+    const n = list.length;
+    $('#pr-title').textContent = 'Procesar ' + n + (n === 1 ? ' plano' : ' planos');
+    $('#pr-text').textContent = n === processable().length && n > 1
+      ? 'Se van a encolar todos los planos pendientes, con error o por revisar (' + n + '). Cada uno consume una detección con IA. Se procesan de a pocos a la vez y podés cancelar la tanda en cualquier momento, también lo que ya arrancó.'
+      : 'Se van a encolar ' + n + (n === 1 ? ' plano' : ' planos') + '. Cada uno consume una detección con IA.';
+    $('#pr-ok').textContent = 'Procesar ' + n + (n === 1 ? ' plano' : ' planos');
+    App.open('procesar');
+  }
+  $('#btn-proc-all').addEventListener('click', () => askProcess(processable()));
+  $('#pr-ok').addEventListener('click', () => {
+    App.close('procesar');
+    pendingProc.forEach(id => { const p = P(id); if (p) { p.status = 'queued'; p.progress = 0; } });
+    selected.clear();
+    toast(pendingProc.length === 1 ? 'Plano en cola. El estado se actualiza solo: podés seguir trabajando.' : pendingProc.length + ' planos en cola. El estado se actualiza solo: podés seguir trabajando.');
+    renderAll(); tick();
+  });
+  let timer = null;
+  function tick() {
+    if (timer) return;
+    timer = setInterval(() => {
+      let changed = false;
+      const running = plans.filter(p => p.status === 'processing');
+      if (running.length < 2) { const next = plans.find(p => p.status === 'queued'); if (next) { next.status = 'processing'; next.progress = 4; next.started = 'recién'; changed = true; } }
+      plans.filter(p => p.status === 'processing').forEach(p => {
+        p.progress = Math.min(100, p.progress + 7 + Math.round(Math.random() * 6)); changed = true;
+        if (p.progress >= 100) { p.status = 'ready'; p.comps = p.comps || 31 + Math.round(Math.random() * 40); p.updated = '13/12/2026'; toast('«' + p.file + '» quedó listo: ' + p.comps + ' componentes detectados.'); }
+      });
+      if (!plans.some(p => p.status === 'processing' || p.status === 'queued')) { clearInterval(timer); timer = null; }
+      if (changed) { renderPlans(); renderFlow(); renderBom(); }
+    }, 700);
+  }
+
+  /* ---------- BOM del proyecto ---------- */
+  function renderBom() {
+    const c = $('#bom-card');
+    const lines = L.bom;
+    const doneP = plans.filter(p => p.status === 'ready' || p.status === 'reviewed');
+    const unres = plans.reduce((s, p) => s + (p.status === 'ready' || p.status === 'reviewed' ? p.unresolved : 0), 0);
+    const running = plans.some(p => p.status === 'processing' || p.status === 'queued');
+    const head = `<div class="card-h row top"><span class="icon-tile sm">${I('table')}</span><div class="grow"><div class="card-t">BOM del proyecto</div><div class="card-d">${doneP.length ? lines.length + ' líneas, sumando todos los planos' : 'Todavía sin líneas'}</div></div></div>`;
+    if (!doneP.length) {
+      c.innerHTML = head + `<div class="card-b"><div class="empty" style="padding:28px 8px"><span class="icon-tile">${I('table')}</span><div class="t">Sin BOM consolidado</div><div class="d sm">Procesá al menos un plano para generar y editar el BOM</div><button class="btn btn-outline btn-sm mt-8 dis" title="Procesá al menos un plano para generar y editar el BOM">${I('sliders')}Completar BOM</button></div></div>`;
+      return;
+    }
+    const total = lines.reduce((s, l) => s + l.qty, 0);
+    const flagged = lines.filter(l => l.flag);
+    c.innerHTML = head + `<div class="card-b col gap-12">
+      <div class="row gap-8"><button class="btn btn-primary grow" data-href="d-armado.html" title="Editar marcas, especificaciones y cantidades en el Editor de BOM">${I('sliders')}Completar BOM</button>
+        <button class="btn btn-outline grow" data-menu="m-export">${I('download')}Exportar ${I('chev-d')}</button></div>
+      <button class="btn btn-success-o btn-block w-quote" data-href="d-cotizacion.html">${I('arrow-ur')}Volver a cotizar</button>
+      <div class="stat3"><div><div class="v mono">${total.toLocaleString('es-AR')}</div><div class="k">Componentes</div></div><div><div class="v mono">${doneP.length}/${plans.length}</div><div class="k">${doneP.length === 1 ? 'Tablero listo' : 'Tableros listos'}</div></div><div><div class="v mono">${unres}</div><div class="k">Símbolos sin identificar</div></div></div>
+      ${running ? `<div class="note info">${I('loader', 'spin')}<span>Hay planos procesándose: el BOM todavía no está completo.</span></div>` : ''}
+      <div class="before"><div class="b">Antes de cotizar</div>
+        <div class="row mt-8">${I('alert-circle')}<span class="grow">${flagged.length} líneas sin especificación</span><a class="link nowrap" data-href="d-armado.html">Completar BOM ${I('arrow-ur')}</a></div>
+        ${unres ? `<div class="row mt-4">${I('alert-circle')}<span class="grow">${unres} símbolos sin identificar</span><a class="link nowrap" data-href="d-plano.html?plano=ts-serv">Revisar planos ${I('arrow-ur')}</a></div>` : ''}</div>
+      <div class="input-ic">${I('search')}<input class="input search" placeholder="Filtrar por material, marca o especificación" data-filter="bom-lines" aria-label="Filtrar por material, marca o especificación"></div>
+    </div>
+    <div class="row between xs muted" style="padding:0 24px 8px"><span>Material / Especificación</span><span>Cant.</span></div>
+    <div class="bom-list" id="bom-lines">${lines.map(l => `<div class="bom-li" data-row><span style="color:${l.flag ? 'var(--warning-foreground)' : 'var(--success)'};margin-top:2px">${I(l.flag ? 'alert-circle' : 'check-circle', 'ic-4')}</span><div style="min-width:0"><div class="b trunc">${l.base}</div><div class="xs muted">${l.spec} · ${l.brand}</div>${l.flag ? `<div class="xs" style="color:var(--warning-foreground)">${l.flag}</div>` : ''}</div><span class="q">${l.qty}</span></div>`).join('')}</div>
+    <div class="empty" data-empty-for="bom-lines" hidden style="padding:24px"><div class="b sm">Ningún material coincide</div></div>`;
+    applyRO();
+  }
+
+  /* ---------- Marcas del proyecto ---------- */
+  let pref = ['Schneider', 'ABB'], block = ['Sica'];
+  function renderBrands() {
+    const chip = (b, k) => `<span class="brand-chip">${b}<button data-rm="${k}" data-b="${b}" aria-label="Quitar ${b}">${I('x', 'ic-4')}</button></span>`;
+    $('#br-pref').innerHTML = pref.length ? pref.map((b, i) => chip((i + 1) + '. ' + b, 'pref').replace('data-b="' + (i + 1) + '. ' + b + '"', 'data-b="' + b + '"')).join('') : '<span class="xs muted">Esta obra no prioriza ninguna marca por su cuenta.</span>';
+    $('#br-block').innerHTML = block.length ? block.map(b => chip(b, 'block')).join('') : '<span class="xs muted">Esta obra no bloquea ninguna marca por su cuenta.</span>';
+    $('#br-result').innerHTML = 'Preferidas: <b>' + (pref.concat(['Siemens'].filter(b => !pref.includes(b) && !block.includes(b))).join(' → ') || '—') + '</b> <span class="muted">(Siemens viene de tu cuenta)</span><br>Bloqueadas: <b>' + (block.join(', ') || 'ninguna') + '</b>';
+  }
+  $('#marcas').addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) { const arr = rm.dataset.rm === 'pref' ? pref : block; arr.splice(arr.indexOf(rm.dataset.b), 1); renderBrands(); }
+    const add = e.target.closest('[data-add]');
+    if (add) addBrand(add.dataset.add);
+  });
+  ['pref', 'block'].forEach(k => $('#br-' + k + '-in').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBrand(k); } }));
+  function addBrand(k) {
+    const inp = $('#br-' + k + '-in'); const v = inp.value.trim(); if (!v) return;
+    const arr = k === 'pref' ? pref : block, other = k === 'pref' ? block : pref;
+    if (other.includes(v)) other.splice(other.indexOf(v), 1);
+    if (!arr.includes(v)) arr.push(v);
+    inp.value = ''; renderBrands();
+  }
+  $('#br-save').addEventListener('click', () => { App.close('marcas'); toast('Marcas del proyecto guardadas. liard las tiene en cuenta al sugerir y al cotizar.'); });
+
+  /* ---------- Subir planos ---------- */
+  const pickFile = () => { App.close('subir-planos'); openCrop('boards'); };
+  $('#sp-drop').querySelector('.icon-tile').innerHTML = I('upload');
+  $('#sp-drop').addEventListener('click', pickFile);
+  $('#sp-drop').addEventListener('keydown', e => { if (e.key === 'Enter') pickFile(); });
+  $('#sp-one').addEventListener('click', () => { $('#sp-single').hidden = false; $('#sp-confirm').hidden = false; $('#sp-drop').hidden = true; $('#sp-one').hidden = true; });
+  $('#sp-confirm').addEventListener('click', () => {
+    App.close('subir-planos');
+    plans.push({ id: 'ilu-ext', file: 'TS-Iluminacion-Exterior.dxf', board: 'TS Iluminación exterior', status: 'pending', reps: 1, comps: 0, unresolved: 0, updated: '13/12/2026', progress: 0 });
+    toast('Plano «TS-Iluminacion-Exterior.dxf» subido. Procesalo para detectar sus componentes.');
+    $('#sp-single').hidden = true; $('#sp-confirm').hidden = true; $('#sp-drop').hidden = false; $('#sp-one').hidden = false;
+    renderAll();
+  });
+
+  /* ---------- Dibujo del plano completo (3 tableros + leyenda) ---------- */
+  function boardSVG(ox, oy, name, n, seed) {
+    let s = `<g transform="translate(${ox},${oy})">`;
+    s += `<rect x="0" y="70" width="440" height="430" fill="none" class="cr" stroke-width="2"/>`;
+    s += `<text x="10" y="90" font-size="11" class="tk">${name}</text><text x="10" y="104" font-size="9" class="tk">TABLERO SECCIONAL</text>`;
+    s += `<line x1="220" y1="0" x2="220" y2="140" class="cg" stroke-width="2"/><text x="228" y="22" font-size="9" class="tk">ALIM. DESDE TG</text><text x="228" y="34" font-size="9" class="tk">4x25+T mm²</text>`;
+    s += brk(220, 140, 'cg') + `<text x="236" y="168" font-size="9" class="tr">Q0 4x63A</text>`;
+    s += `<line x1="220" y1="210" x2="220" y2="240" class="cg" stroke-width="2"/><line x1="40" y1="240" x2="400" y2="240" class="cr" stroke-width="3"/>`;
+    const step = 360 / (n - 1);
+    for (let i = 0; i < n; i++) {
+      const x = 40 + i * step;
+      s += `<line x1="${x}" y1="240" x2="${x}" y2="270" class="cg" stroke-width="1.6"/>` + brk(x, 270, 'cg');
+      if ((i + seed) % 3 === 0) s += `<ellipse cx="${x - 4}" cy="${300}" rx="12" ry="5" fill="none" class="cb" stroke-width="1.2"/>`;
+      s += `<line x1="${x}" y1="340" x2="${x}" y2="420" class="cg" stroke-width="1.6"/><rect x="${x - 12}" y="420" width="24" height="16" fill="none" class="cr" stroke-width="1.2"/>`;
+      s += `<text x="${x + 6}" y="292" font-size="8" class="tr">Q${i + 1}</text><text x="${x + 6}" y="326" font-size="8" class="tk">${['2x16A', '2x20A', '4x25A', '2x10A'][(i + seed) % 4]}</text>`;
+      s += `<text x="${x - 10}" y="470" font-size="8" class="tk" transform="rotate(-90 ${x - 10} 470)">C${i + 1}</text>`;
+    }
+    return s + '</g>';
+  }
+  function brk(x, y, cls) {
+    return `<g class="${cls}" stroke-width="1.6" fill="none"><line x1="${x}" y1="${y}" x2="${x}" y2="${y + 18}"/><path d="M${x - 5} ${y + 13} l10 10 M${x + 5} ${y + 13} l-10 10"/><line x1="${x}" y1="${y + 52}" x2="${x - 16}" y2="${y + 24}"/><circle cx="${x}" cy="${y + 52}" r="2.5"/><line x1="${x}" y1="${y + 52}" x2="${x}" y2="${y + 70}"/></g>`;
+  }
+  function sheetSVG(fit) {
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="${fit ? '100%' : 1600}" height="${fit ? '100%' : 1000}" role="img" aria-label="Plano con tres tableros seccionales y la leyenda de bloques"><rect width="1600" height="1000" fill="#fff"/>`;
+    s += `<text x="800" y="40" font-size="14" text-anchor="middle" class="tk">PLANTA SUBSUELO — TABLEROS SECCIONALES</text>`;
+    s += boardSVG(70, 70, 'TS-1 CIRCULACIÓN', 6, 0) + boardSVG(580, 70, 'TS-2 COCHERAS', 5, 1) + boardSVG(1090, 70, 'TS-3 BOMBAS', 4, 2);
+    // Leyenda de bloques (para recortar la tabla de referencia)
+    s += `<g transform="translate(70,640)"><rect x="0" y="0" width="560" height="300" fill="none" class="ck" stroke-width="1.5"/><text x="12" y="24" font-size="12" class="tk">LEYENDA DE BLOQUES</text><line x1="0" y1="36" x2="560" y2="36" class="ck"/>`;
+    const legend = ['ITM-2P  Termomagnética bipolar', 'ITM-4P  Termomagnética tetrapolar', 'DIF-2P  Disyuntor diferencial', 'K       Contactor', 'GM      Guardamotor', 'RA      Relé auxiliar', 'BORN    Borne de paso'];
+    legend.forEach((t, i) => { const y = 60 + i * 34; s += brkMini(30, y - 12) + `<text x="70" y="${y + 4}" font-size="11" class="tk">${t}</text><line x1="0" y1="${y + 17}" x2="560" y2="${y + 17}" class="ck" stroke-width=".5"/>`; });
+    s += `</g><g transform="translate(1200,830)"><rect width="330" height="110" fill="none" class="ck" stroke-width="1.5"/><text x="12" y="26" font-size="12" class="tk">EDIFICIO CENTRAL TORRE A</text><text x="12" y="50" font-size="10" class="tk">TABLEROS SUBSUELO · ESQUEMAS</text><text x="12" y="74" font-size="10" class="tk">HOJA 3/7 · ESC. S/E</text><text x="12" y="96" font-size="10" class="tb">REV. B — 11/2026</text></g>`;
+    return s + '</svg>';
+  }
+  function brkMini(x, y) { return `<g class="cg" stroke-width="1.4" fill="none"><line x1="${x}" y1="${y}" x2="${x}" y2="${y + 6}"/><line x1="${x}" y1="${y + 24}" x2="${x - 8}" y2="${y + 10}"/><line x1="${x}" y1="${y + 24}" x2="${x}" y2="${y + 30}"/></g>`; }
+
+  /* ---------- Recorte ---------- */
+  const W = 1600, H = 1000;
+  const vp = $('#cr-vp'), stage = $('#cr-stage');
+  let mode = 'move', cropKind = 'boards', vz = { s: 1, x: 0, y: 0 }, zone = null, queue = [], sugs = [], sugTimer = null, zoneN = 0;
+  const SUGS = [{ name: 'TS-1_Circulacion', x: 60, y: 125, w: 460, h: 455 }, { name: 'TS-2_Cocheras', x: 570, y: 125, w: 460, h: 455 }, { name: 'TS-3_Bombas', x: 1080, y: 125, w: 460, h: 455 }];
+  function applyVz() { stage.style.transform = `translate(${vz.x}px,${vz.y}px) scale(${vz.s})`; $('#cr-zoom').textContent = 'ZOOM: ' + Math.round(vz.s * 100) + '%'; }
+  function fitVz() { const r = vp.getBoundingClientRect(); const s = Math.min(r.width / W, r.height / H) * .94; vz = { s, x: (r.width - W * s) / 2, y: (r.height - H * s) / 2 }; applyVz(); }
+  function zoomAt(f, cx, cy) { const r = vp.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx; cy = cy == null ? r.height / 2 : cy; const ns = Math.max(.2, Math.min(6, vz.s * f)); vz.x = cx - (cx - vz.x) * ns / vz.s; vz.y = cy - (cy - vz.y) * ns / vz.s; vz.s = ns; applyVz(); }
+  function setMode(m) { mode = m; $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); vp.classList.toggle('draw', m === 'draw'); }
+  function renderZones() {
+    const z = (o, cls, lbl, extra) => `<div class="zone ${cls}" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px" ${extra || ''}><span class="zl">${lbl}</span></div>`;
+    stage.querySelectorAll('.zone').forEach(n => n.remove());
+    let h = '';
+    sugs.forEach((o, i) => { if (!queue.includes(o)) h += z(o, 'sug', 'Sugerido · ' + o.name, `data-sug="${i}" title="Tocá para sumarlo a la cola"`); });
+    queue.forEach(o => { h += z(o, 'queued', o.name); });
+    if (zone) h += z(zone, '', cropKind === 'ref' ? 'Leyenda' : 'Zona nueva');
+    stage.insertAdjacentHTML('beforeend', h);
+  }
+  function renderCropPanel() {
+    const ref = cropKind === 'ref';
+    $('#cs1').classList.toggle('cur', !zone);
+    $('#cs2').classList.toggle('cur', !!zone && !ref);
+    $('#cr-save').disabled = !zone; $('#cr-only').disabled = !zone;
+    $('#cr-zone-info').hidden = !zone;
+    if (zone) $('#cr-zone-info').innerHTML = '<span class="badge info">' + I('check') + 'Zona marcada</span> <span class="mono muted">' + Math.round(zone.w) + ' × ' + Math.round(zone.h) + '</span>';
+    $('#cr-wh').textContent = zone ? 'W: ' + Math.round(zone.w) + ' × H: ' + Math.round(zone.h) : 'W: — × H: —';
+    $('#cr-qn').textContent = queue.length;
+    $('#cr-queue').innerHTML = queue.map((o, i) => `<div class="cq"><span style="color:var(--success)">${I('check-circle')}</span><span class="grow mono xs b">${o.name}</span><button class="btn btn-ghost btn-icon sm" data-unq="${i}" aria-label="Sacar ${o.name} de la cola">${I('x', 'ic-4')}</button></div>`).join('');
+    const free = sugs.filter(o => !queue.includes(o));
+    if (sugTimer) $('#cr-sugs').innerHTML = `<div class="note info xs">${I('loader', 'spin')}<span><b>Buscando los tableros del plano...</b><br>Van a aparecer acá y sobre el plano. Mientras, podés marcar zonas a mano.</span></div>`;
+    else $('#cr-sugs').innerHTML = free.length ? `<div class="xs b muted mb-8" style="text-transform:uppercase;letter-spacing:.06em">liard sugiere</div><div class="col gap-6">${free.map(o => `<div class="cq"><span style="color:var(--warning-foreground)">${I('sparkles')}</span><span class="grow mono xs">${o.name}</span><button class="btn btn-outline btn-sm" data-addsug="${sugs.indexOf(o)}">${I('plus')}A la cola</button></div>`).join('')}</div>` : (queue.length ? '' : '<div class="xs muted">Todavía no hay tableros en la cola.</div>');
+    const n = queue.length;
+    $('#cr-incorp').disabled = ref ? !zone : !n;
+    $('#cr-incorp-lbl').textContent = ref ? 'Usar como tabla de referencia' : 'Incorporar ' + n + (n === 1 ? ' tablero' : ' tableros') + ' al proyecto';
+    $('#cs2').hidden = ref; $('#cs3').hidden = ref; $('#cr-ref-note').hidden = !ref;
+  }
+  function openCrop(kind) {
+    cropKind = kind; zone = null; queue = []; sugs = []; zoneN = 0;
+    const ref = kind === 'ref';
+    $('#cr-ttl').textContent = ref ? 'Recortando la tabla de referencia:' : 'Recortando tableros:';
+    $('#cr-file').textContent = ref ? 'TDE-Subsuelo.dxf' : 'TDE-Subsuelo.dxf';
+    $('#cr-hint').textContent = ref ? 'Seleccioná la zona con la leyenda de bloques y confirmá' : 'Seleccioná la zona del tablero y guardalo en cola o incorporalo';
+    $('#cr-rh').textContent = ref ? 'Recorte de la leyenda' : 'Recorte de tableros';
+    $('#cs1-t').textContent = ref ? 'Elegí la zona de la leyenda' : 'Elegí la zona del tablero';
+    $('#cr-draw-lbl').textContent = ref ? 'Recortar leyenda' : 'Recortar tablero';
+    $('#cr-mode-lbl').textContent = ref ? 'Recortar leyenda' : 'Recortar tablero';
+    $('#cr-name').value = '';
+    stage.innerHTML = sheetSVG(false);
+    App.open('recortar');
+    setMode('move');
+    requestAnimationFrame(() => { fitVz(); renderZones(); });
+    clearTimeout(sugTimer); sugTimer = null;
+    if (!ref) {
+      $('#cr-status').textContent = 'Buscando los tableros del plano para sugerirlos...'; $('#cr-dot').className = 'dot ok pulse';
+      sugTimer = setTimeout(() => { sugTimer = null; sugs = SUGS.slice(); $('#cr-status').textContent = 'liard encontró 3 tableros y los marcó sobre el plano. Sumalos a la cola o marcá zonas a mano.'; $('#cr-dot').className = 'dot ok'; renderZones(); renderCropPanel(); }, 1800);
+    } else { $('#cr-status').textContent = 'Marcá la zona del plano donde está la leyenda.'; $('#cr-dot').className = 'dot info'; }
+    renderCropPanel();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-open-crop]'); if (b) openCrop(b.dataset.openCrop); });
+  $('#cr-back').addEventListener('click', () => { App.close('recortar'); if (cropKind === 'ref') App.open('subir-tabla'); else App.open('subir-planos'); });
+  $$('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('#cr-draw').addEventListener('click', () => { setMode('draw'); toast('Arrastrá sobre el plano para marcar la zona.'); });
+  $$('[data-vz]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.vz; if (k === 'fit') fitVz(); else zoomAt(k === 'in' ? 1.25 : .8); }));
+  vp.addEventListener('wheel', e => { e.preventDefault(); const r = vp.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : .89, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  let drag = null;
+  const toStage = e => { const r = vp.getBoundingClientRect(); return { x: (e.clientX - r.left - vz.x) / vz.s, y: (e.clientY - r.top - vz.y) / vz.s }; };
+  vp.addEventListener('mousedown', e => {
+    const sg = e.target.closest('[data-sug]');
+    if (sg && mode === 'move') { addSug(+sg.dataset.sug); return; }
+    if (mode === 'draw') { const p = toStage(e); drag = { kind: 'draw', x0: p.x, y0: p.y }; zone = { x: p.x, y: p.y, w: 0, h: 0 }; }
+    else { drag = { kind: 'pan', cx: e.clientX, cy: e.clientY, x: vz.x, y: vz.y }; vp.classList.add('drag'); }
+  });
+  window.addEventListener('mousemove', e => {
+    if (vp.offsetParent) { const p = toStage(e); if (p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H) $('#cr-xy').textContent = 'X: ' + Math.round(p.x) + ' Y: ' + Math.round(p.y); }
+    if (!drag) return;
+    if (drag.kind === 'pan') { vz.x = drag.x + e.clientX - drag.cx; vz.y = drag.y + e.clientY - drag.cy; applyVz(); }
+    else { const p = toStage(e); zone = { x: Math.min(p.x, drag.x0), y: Math.min(p.y, drag.y0), w: Math.abs(p.x - drag.x0), h: Math.abs(p.y - drag.y0) }; renderZones(); renderCropPanel(); }
+  });
+  window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    if (drag.kind === 'draw') { if (zone.w < 20 || zone.h < 20) zone = null; else { setMode('move'); if (cropKind !== 'ref') setTimeout(() => $('#cr-name').focus(), 30); } renderZones(); renderCropPanel(); }
+    drag = null; vp.classList.remove('drag');
+  });
+  function addSug(i) { const o = sugs[i]; if (o && !queue.includes(o)) queue.push(o); renderZones(); renderCropPanel(); }
+  $('#cs3').addEventListener('click', e => {
+    const a = e.target.closest('[data-addsug]'); if (a) addSug(+a.dataset.addsug);
+    const u = e.target.closest('[data-unq]'); if (u) { queue.splice(+u.dataset.unq, 1); renderZones(); renderCropPanel(); }
+  });
+  function takeZone() {
+    const nm = $('#cr-name').value.trim();
+    const f = $('#cr-name').closest('.field');
+    if (!nm) { f.classList.add('invalid'); $('#cr-name').focus(); return null; }
+    f.classList.remove('invalid');
+    const o = Object.assign({ name: nm.replace(/\s+/g, '_') }, zone); zone = null; $('#cr-name').value = '';
+    return o;
+  }
+  $('#cr-name').addEventListener('input', () => $('#cr-name').closest('.field').classList.remove('invalid'));
+  $('#cr-save').addEventListener('click', () => { const o = takeZone(); if (!o) return; queue.push(o); setMode('draw'); renderZones(); renderCropPanel(); toast('«' + o.name + '» quedó en la cola. Marcá el próximo tablero.'); });
+  $('#cr-only').addEventListener('click', () => { const o = takeZone(); if (!o) return; incorporate([o]); });
+  $('#cr-incorp').addEventListener('click', () => {
+    if (cropKind === 'ref') { App.close('recortar'); refTable = { name: 'Leyenda recortada de TDE-Subsuelo.dxf', updated: '13/12/2026, 10:45' }; renderRT(); toast('La leyenda recortada quedó como tabla de referencia activa.'); return; }
+    incorporate(queue.slice());
+  });
+  function incorporate(list) {
+    App.close('recortar');
+    list.forEach((o, i) => plans.push({ id: 'new-' + Date.now() + i, file: o.name + '.dxf', board: o.name.replace(/_/g, ' '), status: 'pending', reps: 1, comps: 0, unresolved: 0, updated: '13/12/2026', progress: 0 }));
+    toast(list.length === 1 ? 'Tablero "' + list[0].name + '" incorporado al proyecto.' : list.length + ' tableros incorporados al proyecto.');
+    filter = 'all'; renderAll();
+  }
+  window.addEventListener('resize', () => { if ($('#recortar').classList.contains('open')) fitVz(); });
+
+  /* ---------- Solo lectura / IA agotada ---------- */
+  function applyRO() {
+    if (EX) $$('.w-write, .w-proc, .w-quote').forEach(b => { b.disabled = true; b.classList.add('dis'); b.title = RO_MSG; });
+    if (AI_OFF) $$('.w-proc').forEach(b => { b.disabled = true; b.classList.add('dis'); b.title = AI_MSG; });
+  }
+
+  function renderAll() { renderFlow(); renderPlans(); renderBom(); }
+  renderRT(); renderAll(); renderBrands();
+  if (estado === 'procesando') tick();
+  document.querySelectorAll('span[data-i]').forEach(s => s.outerHTML = I(s.dataset.i));
+  document.querySelectorAll('[data-x]').forEach(s => s.innerHTML = X(s.dataset.x));
+  applyRO();
+  if (Q('dialogo') === 'recortar') { history.replaceState(null, '', location.href.replace(/([?&])dialogo=recortar&?/, '$1').replace(/[?&]$/, '')); setTimeout(() => openCrop('boards'), 0); }
+})();
+</script>
+</body>
+</html>

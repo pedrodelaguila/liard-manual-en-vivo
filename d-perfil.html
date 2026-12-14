@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Completá tu perfil · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* ---- Armazón de las pantallas de sesión (AuthShell) ---- */
+  #page.page { max-width: none; padding: 0; gap: 0; display: block; }
+  .ah { max-width: 1440px; margin: 0 auto; height: 82px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; }
+  .lk { display: inline-flex; align-items: flex-end; gap: 6px; color: var(--landing-paper); cursor: pointer; }
+  .lk .m svg { height: 34px; width: auto; display: block; }
+  .lk .w svg { height: 25px; width: auto; display: block; }
+  .back-home { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 999px; color: var(--muted-foreground); font-weight: 500; font-size: .889rem; cursor: pointer; }
+  .back-home:hover { background: var(--primary-10); color: var(--foreground); }
+  .amain { max-width: 1440px; margin: 0 auto; padding: 24px 36px 80px; min-height: calc(100vh - 82px); display: grid; align-items: center; justify-items: center; }
+  .amain.split { grid-template-columns: 1.1fr .9fr; gap: 64px; justify-items: stretch; }
+  .acard { width: 100%; max-width: 520px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 28px; padding: 40px; box-shadow: 0 30px 80px -40px rgb(0 60 130 / .45); justify-self: center; }
+  .amain.split .acard { justify-self: end; }
+  .acard.wide { max-width: 880px; }
+  .acard h1 { font-size: 1.889rem; font-weight: 640; letter-spacing: -.045em; line-height: 1.15; }
+  .acard .desc { color: var(--muted-foreground); font-size: 1rem; margin-top: 6px; line-height: 1.55; }
+  .acard .body { margin-top: 28px; display: flex; flex-direction: column; gap: 20px; }
+  .acard .input { height: 52px; border-radius: 14px; }
+  .acard .field > label { font-size: .889rem; }
+  .acard .field .row.between > label { font-weight: 500; font-size: .889rem; }
+  .pwt { cursor: pointer; }
+  .btn-go { height: 52px; width: 100%; font-size: .889rem; font-weight: 600; }
+  .btn-go[disabled] { opacity: .5; }
+  .alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; font-size: .833rem; border: 1px solid; }
+  .alert .ic { width: 18px; height: 18px; margin-top: 1px; flex: none; }
+  .alert.err { background: rgba(212,24,61,.05); border-color: rgba(212,24,61,.3); color: var(--destructive); }
+  .alert.ok { background: rgba(0,153,107,.06); border-color: rgba(0,153,107,.3); color: var(--success-foreground); }
+  .alert .t { font-weight: 600; }
+  .alert .d { color: var(--muted-foreground); margin-top: 2px; }
+  .alert.err .d { color: #9b1030; }
+  .foot-link { text-align: center; font-size: .889rem; color: var(--muted-foreground); }
+  .or { font-size: .778rem; }
+  .btn-google[disabled] { opacity: .5; pointer-events: none; }
+  /* Panel del plano (AuthAside) */
+  .aside h2 { font-size: 3.6rem; line-height: 1; font-weight: 640; letter-spacing: -.045em; max-width: 14ch; }
+  .aside .alead { padding-top: 24px; font-size: 1.111rem; line-height: 1.65; color: var(--landing-paper-muted); max-width: 500px; }
+  .aside figure { position: relative; margin: 48px 0 0; height: 420px; }
+  .aside .blueprint { position: absolute; left: 0; top: 0; width: 712px; height: 400px; padding: 40px 0 0 80px; }
+  .aside .blueprint svg { width: 300px; height: auto; color: var(--primary); }
+  .bom-leg { position: absolute; left: 388px; top: 110px; width: 298px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 22px; padding: 20px 22px; box-shadow: var(--landing-shadow); }
+  .bom-leg ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  .bom-leg li { display: grid; grid-template-columns: 44px 1fr auto; padding: 10px 0; border-top: 1px solid var(--landing-wire); font-size: .889rem; }
+  .bom-leg li span:first-child { font-family: var(--mono); color: var(--primary); font-size: .778rem; }
+
+  .acard.wide { max-width: 760px; }
+  .amain { align-items: start; padding-top: 32px; }
+  .stepper { display: flex; align-items: flex-start; margin-top: 24px; }
+  .stp { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 150px; flex: none; text-align: center; }
+  .stp .c { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border); background: #fff; display: grid; place-items: center; font-weight: 600; font-size: .778rem; color: var(--muted-foreground); }
+  .stp .c .ic { width: 16px; height: 16px; }
+  .stp .l { font-size: .778rem; color: var(--muted-foreground); }
+  .stp.on .c { border: 2px solid var(--primary); color: var(--primary); box-shadow: 0 0 0 4px var(--primary-10); }
+  .stp.on .l { color: var(--foreground); font-weight: 600; }
+  .stp.done .c { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .sline { flex: 1; height: 2px; background: var(--border); margin-top: 15px; }
+  .sline.done { background: var(--primary); }
+  .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 16px; }
+  .fgrid .full { grid-column: 1 / -1; }
+  .hint { font-size: .778rem; color: var(--muted-foreground); }
+  .acard .select { height: 52px; border-radius: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tg { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: .833rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .tg[aria-pressed="true"] { background: var(--primary-10); border-color: var(--primary); color: var(--primary); font-weight: 500; }
+  .tg[aria-pressed="true"]::before { content: '✓'; font-size: .722rem; }
+  .field.invalid .tags { outline: 1px solid var(--destructive); outline-offset: 6px; border-radius: 8px; }
+  .provs { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .prov { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-top: 1px solid var(--border); cursor: pointer; }
+  .prov:first-child { border-top: 0; }
+  .prov input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+  .acts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+  .acts .btn-go { width: auto; padding: 0 28px; }
+</style>
+</head>
+<body data-role="public" class="pub">
+<div id="page" class="page">
+  <main class="amain" id="contenido">
+    <section class="acard wide">
+      <div class="row between"><h1>Bienvenido a liard</h1><span class="badge" id="badge"></span></div>
+      <p class="desc">Completá tu perfil para empezar. Son dos pasos obligatorios y uno que podés dejar para después.</p>
+      <div class="stepper" id="stepper" aria-label="Pasos"></div>
+      <form class="body" id="f" novalidate></form>
+    </section>
+  </main>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  /* ===== Armazón de sesión (mismo bloque en todas las pantallas de sesión) ===== */
+  const LOCKUP = '<span class="lk"><span class="m">' + App.MARK + '</span><span class="w">' + App.WORD + '</span></span>';
+  document.getElementById('page').insertAdjacentHTML('afterbegin', '<header class="ah"><a data-href="d-inicio.html" aria-label="liard, ir al inicio">' + LOCKUP + '</a><a class="back-home" data-href="d-inicio.html">' + I('arrow-l', 'ic-4') + 'Volver al inicio</a></header>');
+  function aside(title, lead) {
+    const svg = '<svg viewBox="0 0 300 260" fill="none" stroke="currentColor" stroke-width="2" font-family="JetBrains Mono, monospace" font-size="11"><g stroke-width="1.6">' +
+      '<path d="M120 10 V40"/><path d="M114 22 L126 16 M114 28 L126 22"/><text x="134" y="24" fill="currentColor" stroke="none" opacity=".8">3~ 380 V</text>' +
+      '<path d="M120 40 V52 L130 70 M120 74 V100"/><text x="134" y="66" fill="currentColor" stroke="none" opacity=".8">Q1</text>' +
+      '<path d="M30 100 H210" stroke-width="2.4"/>' +
+      [[30, 'Q2', 'M1'], [120, 'Q3', 'E1'], [210, 'Q4', 'X1']].map(([x, q, d]) => '<path d="M' + x + ' 100 V124 L' + (x + 10) + ' 142 M' + x + ' 146 V180"/><text x="' + (x + 14) + '" y="138" fill="currentColor" stroke="none" opacity=".8">' + q + '</text>' +
+        (d === 'M1' ? '<circle cx="' + x + '" cy="194" r="14"/><text x="' + (x - 5) + '" y="198" fill="currentColor" stroke="none" font-weight="700">M</text>' : d === 'E1' ? '<circle cx="' + x + '" cy="194" r="14"/><path d="M' + (x - 10) + ' 184 L' + (x + 10) + ' 204 M' + (x + 10) + ' 184 L' + (x - 10) + ' 204"/>' : '<path d="M' + (x - 14) + ' 204 A14 14 0 0 1 ' + (x + 14) + ' 204 Z M' + x + ' 180 V190"/>') +
+        '<text x="' + (x - 8) + '" y="232" fill="currentColor" stroke="none" opacity=".7">' + d + '</text>').join('') + '</g></svg>';
+    const rows = [['Q1', 'Interruptor 3P 25 A', 1], ['Q2', 'Interruptor 1P 10 A', 3], ['M1', 'Motor trifásico 1,5 kW', 1], ['E1', 'Luminaria LED 36 W', 1], ['X1', 'Tomacorriente 2P+T', 1]];
+    return '<div class="aside"><h2>' + title + '</h2><p class="alead">' + lead + '</p><figure aria-hidden="true"><div class="blueprint">' + svg + '</div>' +
+      '<div class="bom-leg"><p class="b">Lista de materiales</p><ul>' + rows.map(r => '<li><span>' + r[0] + '</span><span>' + r[1] + '</span><span class="muted">' + r[2] + '</span></li>').join('') + '</ul><p class="xs muted mt-8">7 componentes contados</p></div></figure></div>';
+  }
+  function alertBox(kind, title, desc, icon) { return '<div class="alert ' + kind + '" role="' + (kind === 'err' ? 'alert' : 'status') + '">' + I(icon || (kind === 'err' ? 'alert' : 'check-circle')) + '<div><div class="t">' + title + '</div>' + (desc ? '<div class="d">' + desc + '</div>' : '') + '</div></div>'; }
+  function pwField(id, label, extra) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><div class="input-ic">' + I('lock') + '<input class="input" id="' + id + '" type="password" placeholder="••••••••" autocomplete="new-password"' + (extra || '') + '><button type="button" class="trail pwt" aria-label="Mostrar la contraseña">' + I('eye', 'ic-4') + '</button></div><span class="err-msg"></span></div>';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.pwt'); if (!b) return;
+    const inp = b.parentElement.querySelector('input'); const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password'; b.innerHTML = I(show ? 'eye-off' : 'eye', 'ic-4'); b.setAttribute('aria-label', show ? 'Ocultar la contraseña' : 'Mostrar la contraseña');
+  });
+  function setErr(input, msg) { const f = input.closest('.field'); f.classList.toggle('invalid', !!msg); const m = f.querySelector('.err-msg'); if (m) m.textContent = msg || ''; }
+  const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+  function pwRulesHtml() { return '<div class="pw-rules" data-pw-rules><span data-rule="len">8 caracteres</span><span data-rule="upper">Una mayúscula</span><span data-rule="num">Un número</span></div>'; }
+
+  const sup = Q('rol') === 'proveedor';
+  let step = Math.min(3, Math.max(1, parseInt(Q('paso'), 10) || 1));
+  document.getElementById('badge').textContent = 'Registro como ' + (sup ? 'proveedor' : 'usuario');
+  const PROV = ['Buenos Aires', 'Ciudad Autónoma de Buenos Aires', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba', 'Corrientes', 'Entre Ríos', 'Formosa', 'Jujuy', 'La Pampa', 'La Rioja', 'Mendoza', 'Misiones', 'Neuquén', 'Río Negro', 'Salta', 'San Juan', 'San Luis', 'Santa Cruz', 'Santa Fe', 'Santiago del Estero', 'Tierra del Fuego', 'Tucumán'];
+  const RUBROS = ['Protecciones y maniobra', 'Cables y conductores', 'Canalizaciones', 'Tableros y gabinetes', 'Iluminación', 'Automatización y control', 'Medición', 'Puesta a tierra', 'Accesorios y ferretería eléctrica'];
+  const MARCAS = ['Schneider Electric', 'Siemens', 'ABB', 'Legrand', 'WEG', 'Prysmian', 'Cimet', 'Sica', 'Genrod', 'Zoloda'];
+  const PROVS = [['Eléctrica Patagónica', 1840, 'Neuquén', 'Neuquén', 'Mayorista de material eléctrico con entrega en toda la Patagonia.'], ['Distribuidora Litoral', 2310, 'Rosario', 'Santa Fe', 'Protecciones, cables y tableros con stock permanente.'], ['Materiales del Centro', 960, 'Córdoba', 'Córdoba', 'Iluminación y canalizaciones para obra e industria.'], ['Electro Andina SRL', 1275, 'Mendoza', 'Mendoza', 'Automatización y control, entrega en el día en Gran Mendoza.']];
+  const STEPS = sup ? ['Tus datos', 'Tu empresa', 'Tu perfil de venta'] : ['Tus datos', 'Tu empresa', 'Tus proveedores'];
+  const val = {}; const picked = {}; const chosen = new Set();
+
+  const fld = (id, label, opts) => { opts = opts || {};
+    const ctl = opts.select ? '<select class="select" id="' + id + '"><option value="">' + opts.placeholder + '</option>' + opts.select.map(o => '<option' + (val[id] === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>'
+      : opts.textarea ? '<textarea class="textarea" id="' + id + '" placeholder="' + opts.placeholder + '">' + (val[id] || '') + '</textarea>'
+      : opts.tags ? '<div class="tags" id="' + id + '" role="group" aria-label="' + label + '">' + opts.tags.map(t => '<button type="button" class="tg" aria-pressed="' + !!(picked[id] && picked[id].has(t)) + '">' + t + '</button>').join('') + '</div>'
+      : '<input class="input" id="' + id + '" placeholder="' + (opts.placeholder || '') + '" value="' + (val[id] || '') + '"' + (opts.mode ? ' inputmode="' + opts.mode + '"' : '') + '>';
+    return '<div class="field' + (opts.half ? '' : ' full') + '"><label for="' + id + '">' + label + '</label>' + ctl + (opts.hint ? '<span class="hint">' + opts.hint + '</span>' : '') + '<span class="err-msg"></span></div>';
+  };
+  const companyFields = n => fld('empresa', 'Nombre de la empresa', { placeholder: n }) + fld('cuit', 'CUIT', { placeholder: '30-12345678-1', half: true, hint: sup ? '' : 'Va en la orden de compra que recibe el proveedor.' }) + fld('web', 'Sitio web', { placeholder: 'https://', half: true, hint: 'Opcional.', req: false }) +
+    fld('provincia', 'Provincia', { select: PROV, placeholder: 'Elegí una provincia', half: true }) + fld('ciudad', 'Ciudad', { placeholder: sup ? 'Rosario' : 'Bahía Blanca', half: true });
+  const VIEWS = {
+    1: () => [sup ? 'Quién atiende los pedidos que te lleguen por liard.' : 'El proveedor ve estos datos cuando acepta tu pedido, para coordinar la entrega con vos.',
+      (sup ? '' : fld('cargo', 'Cargo', { placeholder: 'Jefa de proyectos', half: true, hint: 'Opcional.', req: false })) + fld('tel', 'Teléfono', { placeholder: '+54 11 1234 5678', half: !sup, mode: 'tel' })],
+    2: () => [sup ? 'Los datos de la distribuidora. El CUIT y los rubros definen a qué pedidos entrás.' : 'Los datos con los que salen tus órdenes de compra. El proveedor ve el nombre de la empresa cuando le pedís cotización, y el resto cuando acepta el pedido.',
+      companyFields(sup ? 'Electro Sur SA' : 'Ingeniería Del Sur SRL') + (sup ? fld('rubros', 'Rubros que vendés', { tags: RUBROS, hint: 'Elegí al menos uno. Para tu perfil de proveedor: todavía no filtra los pedidos que te llegan.' }) : '')],
+    3: () => sup ? ['Cómo te presentamos al ingeniero que está comparando proveedores. Esto lo cargás vos: no sale de tu catálogo.',
+      fld('desc', 'Descripción corta', { textarea: 1, placeholder: 'Distribuidor mayorista con stock permanente y entrega en 48 h en el AMBA.', hint: 'Dos o tres líneas. Es lo primero que se lee de vos.' }) +
+      fld('marcas', 'Marcas que representás', { tags: MARCAS, hint: 'Agregá las que trabajes.' }) + fld('zonas', 'Zonas de entrega', { tags: PROV, hint: 'Elegí las provincias donde entregás.' }) +
+      fld('minimo', 'Pedido mínimo', { placeholder: '0', half: true, mode: 'numeric', hint: 'En pesos. Dejalo vacío si no tenés.' }) + fld('plazo', 'Plazo de entrega habitual', { placeholder: '5', half: true, mode: 'numeric', hint: 'En días hábiles.' })]
+      : ['Marcá con quiénes ya trabajás. Es una selección para esta sesión: no se guarda en tu perfil ni afecta cómo se ordenan tus cotizaciones.',
+      '<div class="full col gap-12"><div class="input-ic">' + I('search') + '<input class="input" id="q" placeholder="Buscar un proveedor" aria-label="Buscar un proveedor"></div><div class="provs" id="provs"></div><p class="sm muted" id="cnt"></p></div>'],
+  };
+
+  const $ = id => document.getElementById(id);
+  const f = $('f');
+  function render() {
+    $('stepper').innerHTML = STEPS.map((s, i) => { const n = i + 1, cls = n < step ? 'done' : n === step ? 'on' : '';
+      return (i ? '<div class="sline' + (n <= step ? ' done' : '') + '"></div>' : '') + '<div class="stp ' + cls + '"' + (n === step ? ' aria-current="step"' : '') + '><span class="c">' + (n < step ? I('check') : n) + '</span><span class="l">' + s + (n === 3 ? ' · opcional' : '') + '</span></div>'; }).join('');
+    const [desc, fields] = VIEWS[step]();
+    const nextLabel = step === 1 ? 'Seguir con tu empresa' : step === 2 ? (sup ? 'Seguir con tu perfil de venta' : 'Seguir con tus proveedores') : 'Entrar a mi perfil';
+    f.innerHTML = '<div><h2 class="lg b">' + STEPS[step - 1] + '</h2><p class="sm muted mt-4">' + desc + '</p></div><div class="fgrid">' + fields + '</div>' +
+      '<div class="acts"><div>' + (step > 1 ? '<button type="button" class="btn btn-ghost" id="back">' + I('arrow-l', 'ic-4') + 'Atrás</button>' : '') + '</div><div class="row gap-8">' +
+      (step === 3 ? '<button type="button" class="btn btn-ghost" id="skip">Saltear por ahora</button>' : '') + '<button class="btn btn-cta btn-go" id="next">' + nextLabel + '</button></div></div>';
+    if (step === 3 && !sup) provList();
+    App.setParam('paso', step === 1 ? null : step);
+  }
+  function provList() {
+    const q = $('q').value.trim().toLowerCase();
+    const rows = PROVS.filter(p => !q || p[0].toLowerCase().includes(q));
+    $('provs').innerHTML = rows.length ? rows.map(p => '<label class="prov"><input type="checkbox" data-p="' + p[0] + '"' + (chosen.has(p[0]) ? ' checked' : '') + '><div><div class="b sm">' + p[0] + '</div><div class="xs muted">' + p[1].toLocaleString('es-AR') + ' artículos · ' + p[2] + ', ' + p[3] + '</div><div class="xs mt-4">' + p[4] + '</div></div></label>').join('')
+      : '<p class="sm muted" style="padding:16px">Ningún proveedor coincide con «' + $('q').value + '».</p>';
+    $('cnt').textContent = chosen.size ? chosen.size + (chosen.size === 1 ? ' proveedor marcado.' : ' proveedores marcados.') : 'No marcaste ninguno.';
+  }
+  f.addEventListener('input', e => {
+    if (e.target.id === 'q') { provList(); return; }
+    if (e.target.id) { val[e.target.id] = e.target.value; e.target.closest('.field') && e.target.closest('.field').classList.remove('invalid'); }
+  });
+  f.addEventListener('change', e => { if (e.target.dataset.p) { e.target.checked ? chosen.add(e.target.dataset.p) : chosen.delete(e.target.dataset.p); provList(); } else if (e.target.id) val[e.target.id] = e.target.value; });
+  f.addEventListener('click', e => {
+    const t = e.target.closest('.tg');
+    if (t) { const id = t.parentElement.id; picked[id] = picked[id] || new Set(); const on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on); on ? picked[id].add(t.textContent) : picked[id].delete(t.textContent); t.closest('.field').classList.remove('invalid'); return; }
+    if (e.target.closest('#back')) { step--; render(); }
+    if (e.target.closest('#skip')) finish();
+  });
+
+  const cuitOk = v => { const d = v.replace(/\D/g, ''); if (d.length !== 11) return false; const w = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]; let s = 0; for (let i = 0; i < 10; i++) s += +d[i] * w[i]; let c = 11 - (s % 11); if (c === 11) c = 0; if (c === 10) c = 9; return c === +d[10]; };
+  function validate() {
+    const errs = {}; const v = id => (val[id] || '').trim();
+    if (step === 1) { const d = v('tel').replace(/\D/g, ''); if (!v('tel')) errs.tel = 'Completá este campo.'; else if (d.length < 8 || d.length > 15) errs.tel = 'Ingresá un teléfono válido.'; }
+    if (step === 2) {
+      ['empresa', 'provincia', 'ciudad'].forEach(k => { if (!v(k)) errs[k] = 'Completá este campo.'; });
+      if (!v('cuit')) errs.cuit = 'Completá este campo.'; else if (!cuitOk(v('cuit'))) errs.cuit = 'El CUIT no es válido.';
+      if (v('web') && !/^https?:\/\/[^\s.]+\.[^\s]+$/.test(v('web'))) errs.web = 'Ingresá una URL válida.';
+      if (sup && !(picked.rubros && picked.rubros.size)) errs.rubros = 'Completá este campo.';
+    }
+    if (step === 3 && sup) ['minimo', 'plazo'].forEach(k => { const x = v(k); if (!x) return; if (!/^-?\d+([.,]\d+)?$/.test(x)) errs[k] = 'Ingresá solo números.'; else if (parseFloat(x.replace(',', '.')) < 0) errs[k] = 'Ingresá un número mayor o igual a 0.'; else if (k === 'plazo' && /[.,]/.test(x)) errs[k] = 'Ingresá un número entero, sin decimales.'; });
+    f.querySelectorAll('.field').forEach(fl => { const c = fl.querySelector('[id]'); const m = c && errs[c.id]; fl.classList.toggle('invalid', !!m); const em = fl.querySelector('.err-msg'); if (em) em.textContent = m || ''; });
+    const first = f.querySelector('.field.invalid [id]'); if (first) first.focus();
+    return !Object.keys(errs).length;
+  }
+  function finish() {
+    const b = $('next'); b.disabled = true; b.innerHTML = I('loader', 'spin') + 'Guardando';
+    setTimeout(() => { location.href = sup ? 'd-prov-solicitudes.html' : 'd-proyectos.html'; }, 700);
+  }
+  f.addEventListener('submit', e => { e.preventDefault(); if (!validate()) return; if (step === 3) finish(); else { step++; render(); window.scrollTo(0, 0); } });
+  render();
+  App.report();
+})();
+</script>
+</body>
+</html>

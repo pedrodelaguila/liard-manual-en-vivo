@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Alarmas · Administración · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; font-size: .833rem; }
+  .kv span:nth-child(odd) { color: var(--muted-foreground); }
+  .reason { margin-top: 8px; }
+
+</style>
+</head>
+<body data-role="admin" data-admin="alarmas" data-active="">
+<div id="page" class="page">
+  <div class="row between"><div class="seg" data-choice id="tab" aria-label="Qué alarmas ver"><button data-v="ab" class="on">Abiertas</button><button data-v="ce">Cerradas</button></div><span class="sm muted">Reanudar el ciclo cierra todas las alarmas abiertas.</span></div>
+  <div id="list" class="col" style="gap:16px"></div>
+</div>
+<div class="modal" id="motivo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="mo-t">Confirmar</h2><p id="mo-p"></p></div>
+  <form data-validate id="mo-f"><div class="dialog-b"><label class="field">Motivo<textarea class="textarea" rows="3" required minlength="3" maxlength="500" placeholder="Queda registrado con tu nombre."></textarea><span class="xs muted">Entre 3 y 500 caracteres.</span></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="mo-b">Confirmar</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+/* Acción con motivo: data-reason="Título|Descripción|Mensaje final" */
+(function () {
+  let msg = '', after = null;
+  window.askReason = function (t, p, m, fn) { App.$('#mo-t').textContent = t; App.$('#mo-p').textContent = p; msg = m; after = fn || null; App.$('#mo-f').reset(); App.open('motivo'); };
+  document.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (r) { const [t, p, m] = r.dataset.reason.split('|'); askReason(t, p, m); } });
+  App.$('#mo-f').addEventListener('valid', () => { App.close('motivo'); toast(msg); if (after) after(); });
+})();
+</script>
+<script>
+(function () {
+  const { $ } = App;
+  let tab = 'ab';
+  const open = Q('estado') === 'sin-alarmas' ? [] : [['Rechazos seguidos del juez', 'err', 'Los lotes 9 y 10 los rechazó el juez seguidos. El próximo lote queda frenado.', '13/12/2026 · 04:10', 'El lote retiene sus etiquetas hasta que otra corrida llegue al juez: ahí vuelven solas.']];
+  const closed = [['Composición del lote', 'warn', 'Una empresa superaba el 25 % del lote 8. Se frenó antes de escribir el zip.', '02/11/2026 · 12:00', 'Cerrada al reanudar · Gonzalo Arce']];
+  function render() {
+    const ls = tab === 'ab' ? open : closed;
+    $('#list').innerHTML = ls.length ? ls.map(([t, c, d, f, n]) => `<section class="card pad"><div class="row between"><div class="row"><span class="badge ${c} lg">${I('alert')}${t}</span><span class="xs muted">${f}</span></div>${tab === 'ab' ? '<button class="btn btn-primary btn-sm" id="res">Reanudar el ciclo</button>' : ''}</div><p class="sm" style="margin:12px 0 4px">${d}</p><div class="xs muted">${n}</div></section>`).join('')
+      : `<section class="card"><div class="empty"><span class="icon-tile">${I('check')}</span><div class="t">${tab === 'ab' ? 'No hay alarmas abiertas.' : 'No hay alarmas cerradas.'}</div></div></section>`;
+    App.report();
+  }
+  $('#tab').addEventListener('choice', e => { tab = e.detail; render(); });
+  document.addEventListener('click', e => { if (e.target.closest('#res')) askReason('Reanudar el ciclo', 'Se cierran todas las alarmas abiertas y el ciclo vuelve a armar lotes.', 'Reanudaste el ciclo. La alarma quedó cerrada.', () => { closed.unshift(open[0].slice(0, 4).concat(['Cerrada al reanudar · Lucía Ferraro'])); open.length = 0; render(); }); });
+  render(); App.icons();
+})();
+</script>
+</body></html>

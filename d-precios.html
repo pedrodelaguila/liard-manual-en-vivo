@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Precios · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* ---- Barra y pie públicos (PublicNavbar + LandingFooter) ---- */
+  #page.page { max-width: none; padding: 0; gap: 0; display: block; }
+  .cnt { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
+  .pn { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--landing-wire); background: rgba(246,247,252,.82); backdrop-filter: blur(12px); }
+  .pn-in { max-width: 1440px; margin: 0 auto; height: 82px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .lk { display: inline-flex; align-items: flex-end; gap: 6px; color: var(--landing-paper); cursor: pointer; }
+  .lk .m svg { height: 34px; width: auto; display: block; }
+  .lk .w svg { height: 25px; width: auto; display: block; }
+  .pn-menus { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+  .nm { position: relative; }
+  .nm-t { display: flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 999px; font-size: .889rem; color: var(--landing-paper-muted); cursor: pointer; }
+  .nm-t .ic { width: 14px; height: 14px; transition: transform .3s; }
+  .nm-t.cur { color: var(--landing-paper); font-weight: 500; }
+  .nm:hover .nm-t, .nm.open .nm-t, .nm:focus-within .nm-t { background: var(--landing-volt-soft); color: var(--landing-paper); }
+  .nm:hover .nm-t .ic, .nm.open .nm-t .ic { transform: rotate(180deg); }
+  .nm-p { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 12px; z-index: 40; }
+  .nm:hover .nm-p, .nm.open .nm-p, .nm:focus-within .nm-p { display: block; }
+  .nm-box { width: 256px; background: rgba(255,255,255,.97); border: 1px solid var(--landing-wire); border-radius: 24px; padding: 12px; box-shadow: 0 30px 80px -30px rgb(0 60 130 / .45); display: grid; }
+  .nm-box.two { width: 544px; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); column-gap: 8px; }
+  .nm-box a { display: block; padding: 10px 12px; border-radius: 12px; color: var(--landing-paper); font-size: .944rem; cursor: pointer; }
+  .nm-box a:hover { background: var(--landing-volt-soft); color: var(--landing-volt); }
+  .pn-login { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: var(--landing-paper); font-weight: 500; font-size: .889rem; cursor: pointer; }
+  .pn-login:hover { background: rgba(11,13,18,.06); }
+  .pf { border-top: 1px solid var(--landing-wire); }
+  .pf-top { display: flex; justify-content: space-between; gap: 40px; padding-top: 64px; }
+  .pf-top p { color: var(--landing-paper-muted); font-size: .833rem; padding-top: 12px; }
+  .pf-cols { display: flex; gap: 48px; flex-wrap: wrap; }
+  .pf-cols h2 { font-size: .667rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--landing-paper-muted); margin-bottom: 14px; }
+  .pf-cols a { display: block; color: var(--landing-paper); font-size: .833rem; margin-bottom: 10px; cursor: pointer; }
+  .pf-cols a:hover { color: var(--landing-celeste); }
+  .pf-bot { margin-top: 48px; border-top: 1px solid var(--landing-wire); padding: 24px 0; font-size: .722rem; color: var(--landing-paper-muted); }
+  .cta-o { background: #fff; border: 1px solid var(--landing-wire-strong); color: var(--landing-paper); }
+  .cta-o:hover { border-color: var(--landing-volt); color: var(--landing-volt); }
+  .teaser { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 32px; border: 1px solid var(--landing-wire); background: rgba(255,255,255,.9); border-radius: 32px; padding: 64px 80px; box-shadow: var(--landing-shadow); }
+  .teaser h2 { font-size: 2.8rem; line-height: 1.05; }
+  .teaser p { max-width: 672px; padding-top: 16px; font-size: 1.111rem; line-height: 1.6; color: var(--landing-paper-muted); }
+  .big { font-size: 3.6rem; line-height: 1; }
+  .lead { color: var(--landing-paper-muted); line-height: 1.6; }
+  .bt { border-top: 1px solid var(--landing-wire); }
+
+
+  .ph-hero { text-align: center; padding: 112px 36px 48px; display: flex; flex-direction: column; align-items: center; }
+  .eyebrow { font-size: .778rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--landing-volt); }
+  .ph-hero h1 { font-size: 4.2rem; line-height: 1; max-width: 18ch; padding-top: 16px; }
+  .ph-hero .lead { max-width: 672px; padding-top: 24px; font-size: 1.111rem; }
+  .segp { display: inline-flex; gap: 0; padding: 4px; border-radius: 999px; background: #fff; border: 1px solid var(--landing-wire); box-shadow: var(--shadow-surface); }
+  .segp button { border: 0; background: none; border-radius: 999px; padding: 9px 32px; font-size: .833rem; font-weight: 500; color: var(--muted-foreground); }
+  .segp button.on { background: var(--primary); color: #fff; }
+  .plans { display: grid; gap: 16px; padding-top: 24px; margin: 0 auto; }
+  .plans.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plans.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 896px; }
+  .pc { position: relative; border: 1px solid var(--border); background: rgba(255,255,255,.9); border-radius: 24px; padding: 28px; display: flex; flex-direction: column; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+  .pc:hover { border-color: rgba(0,88,190,.4); }
+  .pc.sel { border-color: var(--primary); background: linear-gradient(180deg, rgba(0,88,190,.08), #fff 45%); box-shadow: 0 24px 60px -28px rgba(0,88,190,.5); }
+  .pc .nm2 { font-weight: 600; font-size: 1rem; }
+  .pc h3 { font-size: 1.5rem; font-weight: 640; letter-spacing: -.035em; padding-top: 20px; }
+  .pc .desc { color: var(--muted-foreground); font-size: .833rem; padding-top: 8px; min-height: 58px; }
+  .price { display: flex; align-items: flex-start; gap: 6px; padding-top: 20px; }
+  .price .cur { font-size: .833rem; font-weight: 500; padding-top: 6px; }
+  .price .amt { font-size: 3rem; font-weight: 600; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .price .pnote { font-size: .778rem; color: var(--muted-foreground); align-self: flex-end; }
+  .cyc { display: inline-flex; padding: 3px; background: var(--muted); border-radius: 999px; }
+  .cyc button { border: 0; background: none; border-radius: 999px; padding: 4px 14px; font-size: .722rem; font-weight: 500; color: var(--muted-foreground); }
+  .cyc button.on { background: #fff; color: var(--foreground); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .tier { border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-top: 10px; }
+  .feats { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 10px; font-size: .833rem; }
+  .feats li { display: flex; gap: 10px; align-items: flex-start; }
+  .feats .ic { color: var(--primary); margin-top: 2px; }
+  .cmp { width: 100%; border-collapse: collapse; font-size: .889rem; background: #fff; border-radius: 24px; overflow: hidden; }
+  .cmp th, .cmp td { padding: 16px 20px; border-bottom: 1px solid var(--landing-wire); text-align: center; }
+  .cmp th[scope=row], .cmp thead th:first-child { text-align: left; font-weight: 500; }
+  .cmp thead th { font-weight: 600; font-size: 1rem; }
+  .cmp th[scope=colgroup] { text-align: left; background: var(--landing-ink); font-size: .667rem; letter-spacing: .06em; text-transform: uppercase; color: var(--landing-paper-muted); }
+  .faq { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--landing-wire); }
+  .faq li { border-bottom: 1px solid var(--landing-wire); }
+  .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 20px 0; font-size: 1.111rem; font-weight: 600; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary:hover { color: var(--landing-volt); }
+  .faq summary .ic { width: 20px; height: 20px; color: var(--landing-paper-muted); transition: transform .3s; }
+  .faq details[open] summary .ic { transform: rotate(45deg); }
+  .faq p { padding-bottom: 24px; max-width: 672px; }
+</style>
+</head>
+<body data-role="public" class="pub" data-pub="precios">
+<div id="page" class="page">
+  <section class="ph-hero">
+    <p class="eyebrow">Precios</p>
+    <h1 class="headline">Elegí cómo trabajar con liard</h1>
+    <p class="lead">Se paga por componente detectado, no por plano. Sin plan gratuito para ingenieros; el proveedor arranca con una prueba gratis.</p>
+  </section>
+
+  <section class="cnt" id="planes" style="padding-bottom:64px;text-align:center">
+    <div class="segp" role="tablist" aria-label="Para quién es el plan" id="seg">
+      <button type="button" role="tab" data-s="personal">Personal</button>
+      <button type="button" role="tab" data-s="business">Business</button>
+      <button type="button" role="tab" data-s="proveedores">Proveedores</button>
+    </div>
+    <ul class="plans" id="plans" role="radiogroup" aria-label="Planes" style="list-style:none;text-align:left"></ul>
+    <p class="sm" style="color:var(--landing-paper-muted);padding-top:8px">Precios de ejemplo, todavía sin definir. No se cobra nada desde la app.</p>
+  </section>
+
+  <section class="cnt" id="comparar" style="padding-top:64px;padding-bottom:96px">
+    <h2 class="headline big">Comparar planes</h2>
+    <div class="card" style="margin-top:40px;overflow:hidden"><table class="cmp" id="cmp"></table></div>
+  </section>
+
+  <section id="preguntas" class="bt"><div class="cnt grid" style="grid-template-columns:.8fr 1.2fr;gap:80px;padding-top:112px;padding-bottom:128px">
+    <h2 class="headline big">Preguntas frecuentes</h2>
+    <ul class="faq" id="faq"></ul>
+  </div></section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  /* ===== Barra y pie (mismo bloque en todas las páginas públicas) ===== */
+  function pubShell() {
+    const lockup = '<span class="lk"><span class="m">' + App.MARK + '</span><span class="w">' + App.WORD + '</span></span>';
+    const MENUS = [
+      ['productos', 'Productos', 'd-ingenieros.html', [['liard para ingenieros', 'd-ingenieros.html'], ['liard para proveedores', 'd-proveedores-landing.html']]],
+      ['funciones', 'Funciones', 'd-funciones.html', [['Planos y detección', 'd-funciones.html#planos'], ['Lista de materiales', 'd-funciones.html#lista'], ['Cotización y pedidos', 'd-funciones.html#cotizacion'], ['Para proveedores', 'd-funciones.html#proveedores'], ['Equipo y seguridad', 'd-funciones.html#equipo'], ['Inteligencia artificial', 'd-funciones.html#ia']]],
+      ['business', 'Business', 'd-business.html', [['Descripción general', 'd-business.html'], ['Roles y permisos', 'd-business.html#roles'], ['Auditoría', 'd-business.html#auditoria'], ['Seguridad', 'd-business.html#seguridad'], ['Precios para equipos', 'd-precios.html?tab=business']]],
+      ['precios', 'Precios', 'd-precios.html', [['Descripción general', 'd-precios.html'], ['Individual y Pro', 'd-precios.html?tab=personal'], ['Business', 'd-precios.html?tab=business'], ['Proveedores', 'd-precios.html?tab=proveedores']]],
+    ];
+    const cur = document.body.dataset.pub || '';
+    const open = Q('menu');
+    const nav = '<header class="pn"><nav class="pn-in" aria-label="Principal">' +
+      '<a data-href="d-inicio.html" aria-label="liard, ir al inicio">' + lockup + '</a>' +
+      '<ul class="pn-menus">' + MENUS.map(([id, t, h, links]) => '<li class="nm' + (open === id ? ' open' : '') + '"><a class="nm-t' + (cur === id ? ' cur' : '') + '" data-href="' + h + '" aria-haspopup="true" tabindex="0">' + t + I('chev-d') + '</a>' +
+        '<div class="nm-p"><div class="nm-box' + (links.length > 5 ? ' two' : '') + '">' + links.map(([l, hh]) => '<a data-href="' + hh + '" tabindex="0">' + l + '</a>').join('') + '</div></div></li>').join('') + '</ul>' +
+      '<div class="row gap-8"><a class="pn-login" data-href="d-login.html">Iniciar sesión</a><a class="btn btn-cta" data-href="d-registro.html">Crear cuenta' + I('arrow-ur') + '</a></div>' +
+      '</nav></header>';
+    const COLS = [
+      ['Productos', [['Para ingenieros', 'd-ingenieros.html'], ['Para proveedores', 'd-proveedores-landing.html'], ['Business', 'd-business.html']]],
+      ['Recursos', [['Funciones', 'd-funciones.html'], ['Precios', 'd-precios.html']]],
+      ['Cuenta', [['Iniciar sesión', 'd-login.html'], ['Crear cuenta', 'd-registro.html']]],
+      ['Legal', [['Términos', 'd-legal.html?doc=terminos'], ['Privacidad', 'd-legal.html?doc=privacidad'], ['Cookies', 'd-legal.html?doc=cookies'], ['Botón de arrepentimiento', 'd-legal.html?doc=arrepentimiento'], ['Botón de baja', 'd-legal.html?doc=baja']]],
+    ];
+    const foot = '<footer class="pf" id="contacto"><div class="cnt"><div class="pf-top"><div style="max-width:320px"><a data-href="d-inicio.html" aria-label="liard, ir al inicio">' + lockup + '</a><p>Tableros, materiales y proveedores, en un solo circuito.</p></div>' +
+      '<div class="pf-cols">' + COLS.map(([t, links]) => '<nav aria-label="' + t + '"><h2>' + t + '</h2>' + links.map(([l, h]) => '<a data-href="' + h + '">' + l + '</a>').join('') + '</nav>').join('') + '</div></div>' +
+      '<div class="pf-bot">© 2026 liard. Todos los derechos reservados.</div></div></footer>';
+    const page = document.getElementById('page');
+    page.insertAdjacentHTML('afterbegin', nav);
+    page.insertAdjacentHTML('beforeend', foot);
+  }
+  pubShell();
+
+
+  const usd = n => String(n).replace('.', ',');
+  const CARDS = [
+    { id: 'individual', seg: ['personal', 'business'], hl: ['personal'], name: 'Individual', tag: 'Tu tablero, solo', desc: 'Para el ingeniero que trabaja por su cuenta: subís los planos y la lista sale sin contar a mano.', price: ['US$', '49', '/ mes + IVA'], annual: 'o US$ 39 / mes pagando el año', ft: 'Todo lo que necesitás para empezar:', feats: [['scan', '1.500 componentes detectados por mes'], ['plus', 'US$ 4,5 cada 100 componentes de más'], ['user', 'Un solo asiento: tu espacio personal']], fine: 'Un solo asiento. Si sumás gente, pasá a Business.', cta: 'Empezar con Individual' },
+    { id: 'pro', seg: ['personal'], hl: [], name: 'Pro', tag: 'Para el que procesa mucho', desc: 'Cinco veces los componentes de Individual, para quien lleva varias obras a la vez.', price: ['US$', '199', '/ mes + IVA'], annual: 'o US$ 159 / mes pagando el año', ft: 'Todo lo de Individual, más:', feats: [['scan', '7.500 componentes detectados por mes'], ['plus', 'US$ 4 cada 100 componentes de más'], ['user', 'Un solo asiento: tu espacio personal']], fine: 'Un solo asiento. Si sumás gente, pasá a Business.', cta: 'Empezar con Pro' },
+    { id: 'empresa', seg: ['business'], hl: ['business'], name: 'Business', tag: 'Para equipos que crecen', desc: 'Un espacio de la organización con un asiento por ingeniero, roles y un administrador que paga.', tiers: [['Acceso estándar', '1.500 componentes por asiento, para el trabajo diario', 45, 36], ['Acceso Premium', '7.500 componentes por asiento: cinco veces el estándar', 189, 149]], ft: 'Diseñado para equipos:', feats: [['users', 'Invitás por correo; cada invitación ocupa un asiento'], ['scan', 'Los componentes de todos los asientos, en un pozo del equipo'], ['star', 'Combinás asientos estándar y Premium'], ['key', 'Roles, permisos y acceso por proyecto'], ['clipboard', 'Auditoría y panel de gasto por miembro'], ['shield', 'Verificación en dos pasos para todo el equipo']], fine: 'Sumás asientos cuando quieras; quitarlos rige desde el próximo cobro.', cta: 'Empezar con Business' },
+    { id: 'supplier', seg: ['proveedores'], hl: [], name: 'Gratis', tag: 'Empezá sin pagar', desc: 'Tu catálogo frente a los ingenieros, con una prueba gratis y después solo por solicitud.', price: [null, 'Gratis', '30 días de prueba'], ft: 'Sin suscripción:', feats: [['library', 'Catálogo y solicitudes sin suscripción'], ['inbox', '5 solicitudes sin cargo por mes'], ['receipt', '$ 6.000 + IVA por solicitud después']], fine: 'Después de la prueba se paga solo por las solicitudes recibidas.', cta: 'Probar gratis' },
+    { id: 'supplier_standard', seg: ['proveedores'], hl: ['proveedores'], name: 'Standard', tag: 'Para vender todos los meses', desc: 'Más solicitudes sin cargo y la que sigue más barata, para el que ya vende por liard.', price: ['$', '45.000', '/ mes + IVA'], annual: 'o $ 37.500 / mes pagando el año', ft: 'Todo lo del plan gratis, más:', feats: [['inbox', '30 solicitudes sin cargo por mes'], ['receipt', '$ 4.500 + IVA por solicitud después'], ['library', '5.000 filas del catálogo leídas por mes']], fine: 'Precios de ejemplo en pesos. Se cancela cuando quieras.', cta: 'Empezar con Standard' },
+    { id: 'supplier_pro', seg: ['proveedores'], hl: [], name: 'Pro', tag: 'Para el distribuidor grande', desc: 'Para quien recibe muchas solicitudes y mueve un catálogo grande.', price: ['$', '120.000', '/ mes + IVA'], annual: 'o $ 99.000 / mes pagando el año', ft: 'Todo lo de Standard, más:', feats: [['inbox', '100 solicitudes sin cargo por mes'], ['receipt', '$ 3.000 + IVA por solicitud después'], ['library', '25.000 filas del catálogo leídas por mes']], fine: 'Precios de ejemplo en pesos. Se cancela cuando quieras.', cta: 'Empezar con Pro' },
+  ];
+  let seg = ['personal', 'business', 'proveedores'].includes(Q('tab')) ? Q('tab') : 'personal';
+  let sel = null, cycle = 'ANNUAL';
+  const ul = document.getElementById('plans');
+  const priceHtml = p => '<div class="price">' + (p[0] ? '<span class="cur">' + p[0] + '</span>' : '') + '<span class="amt">' + p[1] + '</span><span class="pnote">' + p[2] + '</span></div>';
+  function draw() {
+    const vis = CARDS.filter(c => c.seg.includes(seg));
+    if (!vis.some(c => c.id === sel)) sel = (vis.find(c => c.hl.includes(seg)) || vis[0]).id;
+    ul.className = 'plans n' + vis.length;
+    ul.innerHTML = vis.map(c => {
+      const on = c.id === sel;
+      const head = c.tiers ? '<div class="cyc" role="radiogroup" aria-label="Frecuencia de cobro">' + [['ANNUAL', 'Anual'], ['MONTHLY', 'Mensual']].map(o => '<button type="button" role="radio" aria-checked="' + (cycle === o[0]) + '" data-cyc="' + o[0] + '" class="' + (cycle === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>'
+        : (c.hl.includes(seg) ? '<span class="badge info">Recomendado</span>' : '');
+      const body = c.tiers ? c.tiers.map(t => '<div class="tier"><div class="row between"><b class="sm">' + t[0] + '</b><span><span class="xs">US$</span> <b style="font-size:1.25rem">' + (cycle === 'ANNUAL' ? t[3] : t[2]) + '</b> <span class="xs muted">' + (cycle === 'ANNUAL' ? '/ asiento / mes + IVA, anual' : '/ asiento / mes + IVA') + '</span></span></div><div class="xs muted mt-4">' + t[1] + '</div></div>').join('')
+        : priceHtml(c.price) + '<div class="xs muted" style="min-height:18px;padding-top:6px">' + (c.annual || '') + '</div>';
+      return '<li class="pc' + (on ? ' sel' : '') + '" data-c="' + c.id + '" role="radio" aria-checked="' + on + '" tabindex="0"><div class="row between"><label class="row gap-8 nm2"><input type="radio" name="plan" ' + (on ? 'checked' : '') + ' style="accent-color:var(--primary)">' + c.name + '</label>' + head + '</div>' +
+        '<h3>' + c.tag + '</h3><p class="desc">' + c.desc + '</p>' + body +
+        '<a class="btn btn-block mt-16 ' + (on ? 'btn-cta' : 'cta-o') + '" data-href="d-registro.html?plan=' + c.id + '">' + c.cta + I('arrow-ur') + '</a>' +
+        '<p class="b sm" style="padding-top:22px">' + c.ft + '</p><ul class="feats">' + c.feats.map(f => '<li>' + I(f[0]) + '<span>' + f[1] + '</span></li>').join('') + '</ul>' +
+        '<p class="xs muted" style="margin-top:auto;padding-top:20px">' + c.fine + '</p></li>';
+    }).join('');
+    document.querySelectorAll('#seg button').forEach(b => { b.classList.toggle('on', b.dataset.s === seg); b.setAttribute('aria-selected', b.dataset.s === seg); });
+    App.report();
+  }
+  document.getElementById('seg').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; seg = b.dataset.s; App.setParam('tab', seg); draw(); });
+  ul.addEventListener('click', e => {
+    const cy = e.target.closest('[data-cyc]'); if (cy) { cycle = cy.dataset.cyc; draw(); return; }
+    if (e.target.closest('[data-href]')) return;
+    const c = e.target.closest('.pc'); if (c && c.dataset.c !== sel) { sel = c.dataset.c; draw(); }
+  });
+  draw();
+
+  const CMP = [
+    ['Precio', [['Por mes', 'US$ 49', 'US$ 199', 'US$ 45 por asiento'], ['Pagando el año', 'US$ 39 / mes', 'US$ 159 / mes', 'US$ 36 / asiento / mes'], ['Componentes de más', 'US$ 4,5 cada 100', 'US$ 4 cada 100', 'US$ 4 cada 100']]],
+    ['Uso', [['Componentes por mes', '1.500', '7.500', '1.500 por asiento (7.500 en Premium)'], ['Asientos', '1', '1', 'Los que necesites']]],
+    ['Equipo y control', [['Roles y acceso por proyecto', '—', '—', 'Sí'], ['Auditoría', '—', '—', 'Sí'], ['Panel de gasto y tope por miembro', '—', '—', 'Sí'], ['Verificación en dos pasos', 'Opcional', 'Opcional', 'Para todo el equipo']]],
+  ];
+  const cell = v => v === 'Sí' ? '<span style="color:var(--success)" aria-label="Sí">' + I('check', 'ic-5') + '</span>' : v === '—' ? '<span class="muted" aria-label="No">' + I('minus', 'ic-5') + '</span>' : v;
+  document.getElementById('cmp').innerHTML = '<thead><tr><th scope="col"><span class="xs muted">Característica</span></th><th scope="col">Individual</th><th scope="col">Pro</th><th scope="col">Business <span class="badge info">Equipos</span></th></tr></thead>' +
+    CMP.map(g => '<tbody><tr><th colspan="4" scope="colgroup">' + g[0] + '</th></tr>' + g[1].map(r => '<tr><th scope="row">' + r[0] + '</th>' + r.slice(1).map(v => '<td>' + cell(v) + '</td>').join('') + '</tr>').join('') + '</tbody>').join('');
+
+  const FAQ = [
+    ['¿Hay un plan gratis para probar?', 'Para ingenieros no: cada plano que se procesa usa un modelo de IA y tiene costo. Elegís un plan y, si no te sirve, lo cancelás y no se renueva. Los proveedores tienen una prueba gratis.'],
+    ['¿Qué es un componente detectado?', 'Cada símbolo que la detección deja en la lista de materiales de un plano que terminó bien. Un plano que falla no se cobra, y uno con multiplicador se cobra una sola vez.'],
+    ['¿Qué diferencia hay entre Individual, Pro y Business?', 'Individual y Pro son para una sola persona; Pro trae cinco veces los componentes. Business es para equipos: la organización paga un asiento por ingeniero, estándar o Premium, y tiene roles, auditoría y panel de gasto.'],
+    ['¿Puedo sumar o quitar asientos?', 'Sí. Sumar rige enseguida; quitar, desde el próximo cobro. Cada invitación pendiente ocupa un asiento.'],
+    ['¿Qué pasa si me paso del cupo?', 'Lo que pase del cupo del mes se cobra por bloque de 100 componentes, con el precio de tu plan.'],
+  ];
+  document.getElementById('faq').innerHTML = FAQ.map(f => '<li><details><summary>' + f[0] + I('plus') + '</summary><p class="lead">' + f[1] + '</p></details></li>').join('');
+  document.getElementById('faq').addEventListener('toggle', () => App.report(), true);
+
+  document.querySelectorAll('[data-i]').forEach(s => s.outerHTML = I(s.dataset.i));
+  App.report();
+})();
+</script>
+</body>
+</html>

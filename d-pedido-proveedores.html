@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Detalle del pedido · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  #tl td, #tl th { padding-left: 8px; padding-right: 8px; } #tl td:first-child { min-width: 170px; } #tl .dec { white-space: nowrap; }
+  .lay { display: grid; grid-template-columns: minmax(0,1fr) 280px; gap: 20px; align-items: start; }
+  .provtabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .provtabs button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .833rem; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .provtabs button.on { border-color: var(--primary); background: var(--landing-volt-soft); color: var(--primary); font-weight: 600; }
+  .dec { display: inline-flex; gap: 6px; }
+  .dec button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .778rem; cursor: pointer; }
+  .dec button.ok.on { background: var(--success); border-color: var(--success); color: #fff; }
+  .dec button.no.on { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .tl { position: relative; padding-left: 22px; }
+  .tl > div { position: relative; padding-bottom: 14px; }
+  .tl > div::before { content: ''; position: absolute; left: -17px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--primary); }
+  .tl > div::after { content: ''; position: absolute; left: -13px; top: 18px; bottom: 0; width: 1px; background: var(--border); }
+  .tl > div:last-child::after { display: none; }
+</style>
+</head>
+<body data-role="engineer" data-active="pedidos">
+<div id="page" class="page">
+  <div class="col gap-8">
+    <div><button class="back" data-href="d-pedidos.html"><span data-i="arrow-l"></span>Volver a Mis pedidos</button></div>
+    <div class="row"><h1 class="headline" style="font-size:1.5rem;margin:0">Detalle del pedido</h1><span class="badge info lg">Edificio Central Torre A · OC-1042</span></div>
+  </div>
+  <div class="provtabs" id="tabs" role="tablist" aria-label="Proveedores del pedido"></div>
+  <div class="lay">
+    <div class="col" style="gap:20px">
+      <section class="card pad" id="top"></section>
+      <section class="card">
+        <div class="row between" style="padding:14px 18px"><b id="tt">Oferta del proveedor</b>
+          <div class="row"><div class="input-ic" style="width:280px"><span data-i="search"></span><input class="input search" placeholder="Buscar material" aria-label="Buscar material" data-filter="tl"></div>
+          <span id="bulk"></span></div></div>
+        <div class="tbl-wrap"><table class="tbl" id="tl"><thead><tr><th>Material</th><th class="num">Pedido</th><th class="num">Ofertado</th><th class="num">Precio unit.</th><th class="num">Subtotal</th><th>Decisión</th></tr></thead><tbody></tbody></table></div>
+        <div data-empty-for="tl" hidden class="empty"><div class="t">No hay materiales que coincidan con la búsqueda.</div></div>
+      </section>
+      <div class="card pad row between" id="bar"></div>
+    </div>
+    <aside class="col" style="gap:20px">
+      <section class="card pad"><div class="b">Contacto del proveedor</div><div id="contact" class="col gap-8 mt-8 sm"></div></section>
+      <section class="card pad"><div class="b">Negociación</div><div class="tl mt-16 sm" id="tline"></div></section>
+    </aside>
+  </div>
+</div>
+<div class="modal" id="confirmar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Confirmar decisión</h2><p id="conf-p"></p></div>
+  <div class="dialog-b"><label class="field">Mensaje para el proveedor (opcional)<textarea class="textarea" rows="3" placeholder="Ej.: coordinamos la entrega en obra el lunes."></textarea></label></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Volver</button><button class="btn btn-primary" id="ok">Confirmar decisión</button></div>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, money } = App;
+  const P = { patagonica: { st: 'awaiting', lines: [4, 9, 18] }, litoral: { st: 'decide', lines: [3, 8, 10, 12, 15, 19] }, centro: { st: 'decide', lines: [1, 2, 6, 7, 11, 13, 14, 16, 17] } };
+  const LBL = { awaiting: ['Esperando oferta', 'warn'], decide: ['Para decidir', 'info'], accepted: ['Aceptado', 'ok'], partial: ['Aceptado en parte', 'ok'], rejected: ['Rechazado', 'err'] };
+  let sid = P[Q('proveedor')] ? Q('proveedor') : 'litoral';
+  const dec = {};
+  function render() {
+    const s = L.suppliers.find(x => x.id === sid), p = P[sid];
+    let st = Q('proveedor') === sid && Q('estado') && LBL[Q('estado')] ? Q('estado') : p.st;
+    const lines = p.lines.map(id => L.bom.find(l => l.id === id)).filter(Boolean);
+    if (p.done) st = p.done;
+    $('#tabs').innerHTML = Object.keys(P).map(k => { const x = L.suppliers.find(y => y.id === k); const ks = P[k].done || P[k].st; return `<button role="tab" data-p="${k}" class="${k === sid ? 'on' : ''}">${x.name} <span class="badge ${LBL[ks][1]}">${LBL[ks][0]}</span></button>`; }).join('');
+    const offered = st !== 'awaiting';
+    const tot = lines.reduce((a, l) => a + (L.offer(l.id, sid) || l.price) * l.qty, 0);
+    $('#top').innerHTML = `<div class="row between"><div class="row"><span class="av sq soft">${s.short.slice(0, 2).toUpperCase()}</span><div><div class="b lg">${s.name}</div><div class="xs muted">${lines.length} materiales · entrega ${s.lead} · ${s.city}</div></div></div><span class="badge lg ${LBL[st][1]}">${LBL[st][0]}</span></div>
+      <div class="g3 grid mt-16"><div><div class="xs up muted b">Pedido enviado</div><div class="b">12/12/2026</div></div><div><div class="xs up muted b">${offered ? 'Ofertado' : 'Fecha límite de respuesta'}</div><div class="b">${offered ? money(Math.round(tot * .98)) : '15/12/2026'}</div></div><div><div class="xs up muted b">Entrega</div><div class="b">${offered ? 'Entrega en obra' : 'Sin indicar'}</div></div></div>`;
+    $('#tt').textContent = offered ? 'Oferta del proveedor' : 'Materiales enviados';
+    $('#bulk').innerHTML = st === 'decide' ? '<button class="btn btn-soft btn-sm" id="all-ok">Aceptar todo</button>' : '';
+    $('#tl tbody').innerHTML = lines.map((l, i) => { const pr = L.offer(l.id, sid) || l.price; const of = offered ? (i === 1 && sid === 'litoral' ? l.qty - 2 : l.qty) : null; const d = dec[sid + l.id] || (st === 'accepted' ? 'ok' : st === 'rejected' ? 'no' : st === 'partial' ? (i ? 'ok' : 'no') : '');
+      return `<tr data-row><td><div class="b">${l.base}</div><div class="xs muted">${l.spec} · ${l.brand}</div></td><td class="num">${l.qty}</td><td class="num">${of == null ? '<span class="muted">—</span>' : of + (of < l.qty ? ' <span class="badge warn">Parcial</span>' : '')}</td><td class="num">${offered ? money(pr) : '—'}</td><td class="num b">${offered ? money(pr * (of || 0)) : '—'}</td>
+      <td>${st === 'decide' ? `<span class="dec"><button class="ok ${d === 'ok' ? 'on' : ''}" data-d="ok" data-l="${l.id}">Aceptar</button><button class="no ${d === 'no' ? 'on' : ''}" data-d="no" data-l="${l.id}">Rechazar</button></span>` : st === 'awaiting' ? '<span class="xs muted">Sin respuesta todavía</span>' : `<span class="badge ${d === 'ok' ? 'ok' : 'err'}">${d === 'ok' ? 'Aceptada' : 'Rechazada'}</span>`}</td></tr>`; }).join('');
+    const pend = lines.filter(l => !dec[sid + l.id]).length;
+    $('#bar').innerHTML = st === 'decide'
+      ? `<span class="sm ${pend ? 'muted' : ''}">${pend ? 'Decidí todas las líneas cotizadas para confirmar · faltan ' + pend : 'Todas las líneas decididas.'}</span><div class="row"><button class="btn btn-danger-o" id="rej-all">Rechazar la oferta</button><button class="btn btn-primary" id="conf" ${pend ? 'disabled' : ''}>Confirmar decisión</button></div>`
+      : st === 'awaiting' ? `<span class="sm muted">Le toca al proveedor. Te avisamos por correo cuando responda.</span><button class="btn btn-outline" data-toast="Le enviamos un recordatorio a ${s.name}.">${I('bell')}Enviar recordatorio</button>`
+      : `<span class="sm">Lista para presupuesto.</span><button class="btn btn-primary" data-href="d-presupuesto.html">Ir al presupuesto ${I('arrow-r')}</button>`;
+    $('#contact').innerHTML = `<div class="row gap-8">${I('user')}${sid === 'litoral' ? 'Hernán Gallo' : sid === 'centro' ? 'Paula Ledesma' : 'Rodrigo Medina'} · Ventas</div><div class="row gap-8">${I('phone')}+54 9 11 5555-0${sid.length}12</div><div class="row gap-8">${I('mail')}ventas@${sid}.example</div><div class="row gap-8">${I('clock')}Lun a Vie · 8:30 a 17:30</div>`;
+    $('#tline').innerHTML = (offered ? `<div><b>Oferta recibida</b><div class="xs muted">13/12/2026 · ${sid === 'litoral' ? '«Confirmo disponibilidad parcial con reemplazos equivalentes.»' : '«Confirmo precio y entrega para tableros principales.»'}</div></div>` : '') + `<div><b>Pedido enviado</b><div class="xs muted">12/12/2026 · por Martina Sosa</div></div><div><b>Cotización confirmada</b><div class="xs muted">12/12/2026 · desde el BOM consolidado</div></div>`;
+    App.icons(); App.report();
+  }
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const p = t.closest('[data-p]'); if (p) { sid = p.dataset.p; render(); return; }
+    const d = t.closest('[data-d]'); if (d) { dec[sid + d.dataset.l] = d.dataset.d; render(); return; }
+    if (t.closest('#all-ok')) { P[sid].lines.forEach(id => dec[sid + id] = 'ok'); render(); return; }
+    if (t.closest('#rej-all')) { P[sid].lines.forEach(id => dec[sid + id] = 'no'); render(); return; }
+    if (t.closest('#conf')) { const ok = P[sid].lines.filter(id => dec[sid + id] === 'ok').length; $('#conf-p').textContent = `Aceptás ${ok} de ${P[sid].lines.length} líneas. Lo aceptado pasa al presupuesto y el proveedor recibe tu respuesta por correo.`; App.open('confirmar'); return; }
+    if (t.closest('#ok')) { const ok = P[sid].lines.filter(id => dec[sid + id] === 'ok').length; P[sid].done = ok === P[sid].lines.length ? 'accepted' : ok ? 'partial' : 'rejected'; App.close('confirmar'); render(); toast('Decisión confirmada. El proveedor ya tiene tu respuesta.'); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

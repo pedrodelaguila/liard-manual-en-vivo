@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Administradores · Administración · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; font-size: .833rem; }
+  .kv span:nth-child(odd) { color: var(--muted-foreground); }
+  .reason { margin-top: 8px; }
+
+</style>
+</head>
+<body data-role="admin" data-admin="administradores" data-active="">
+<div id="page" class="page">
+  <section class="card"><div class="row between" style="padding:16px 20px"><div><b>Administradores de plataforma</b><div class="xs muted">El rol se da por script en el servidor: platform-admin grant. Acá solo se ve quién lo tiene.</div></div><span class="badge outline lg">3 activos</span></div>
+    <table class="tbl"><thead><tr><th>Persona</th><th>Desde</th><th>Verificación en dos pasos</th><th>Último acceso</th></tr></thead><tbody>
+      <tr><td><div class="row"><span class="av">LF</span><div><b>Lucía Ferraro</b> <span class="badge outline">Vos</span><div class="xs muted">lucia.ferraro@liard.example</div></div></div></td><td>03/02/2026</td><td><span class="badge ok"><span data-i="shield"></span>Activa</span></td><td>recién</td></tr>
+      <tr><td><div class="row"><span class="av">GA</span><div><b>Gonzalo Arce</b><div class="xs muted">gonzalo.arce@liard.example</div></div></div></td><td>03/02/2026</td><td><span class="badge ok"><span data-i="shield"></span>Activa</span></td><td>11 dic 2026, 19:20</td></tr>
+      <tr><td><div class="row"><span class="av">PN</span><div><b>Paula Navarro</b><div class="xs muted">paula.navarro@liard.example</div></div></div></td><td>18/09/2026</td><td><span class="badge ok"><span data-i="shield"></span>Activa</span></td><td>2 dic 2026, 10:04</td></tr>
+    </tbody></table></section>
+  <section class="card"><div style="padding:16px 20px"><b>Historial</b></div>
+    <table class="tbl"><thead><tr><th>Fecha</th><th>Cambio</th><th>Persona</th><th>Por</th></tr></thead><tbody>
+      <tr><td>18/09/2026</td><td><span class="badge ok">Dado</span></td><td>Paula Navarro</td><td>CLI en el servidor</td></tr>
+      <tr><td>14/06/2026</td><td><span class="badge outline">Sacado</span></td><td>Martín Vera</td><td>CLI en el servidor</td></tr>
+      <tr><td>03/02/2026</td><td><span class="badge ok">Dado</span></td><td>Lucía Ferraro · Gonzalo Arce</td><td>CLI en el servidor</td></tr>
+    </tbody></table></section>
+</div>
+<div class="modal" id="motivo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="mo-t">Confirmar</h2><p id="mo-p"></p></div>
+  <form data-validate id="mo-f"><div class="dialog-b"><label class="field">Motivo<textarea class="textarea" rows="3" required minlength="3" maxlength="500" placeholder="Queda registrado con tu nombre."></textarea><span class="xs muted">Entre 3 y 500 caracteres.</span></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="mo-b">Confirmar</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+/* Acción con motivo: data-reason="Título|Descripción|Mensaje final" */
+(function () {
+  let msg = '', after = null;
+  window.askReason = function (t, p, m, fn) { App.$('#mo-t').textContent = t; App.$('#mo-p').textContent = p; msg = m; after = fn || null; App.$('#mo-f').reset(); App.open('motivo'); };
+  document.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (r) { const [t, p, m] = r.dataset.reason.split('|'); askReason(t, p, m); } });
+  App.$('#mo-f').addEventListener('valid', () => { App.close('motivo'); toast(msg); if (after) after(); });
+})();
+</script>
+<script>App.icons();</script></body></html>

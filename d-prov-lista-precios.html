@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Lista de precios · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .stp { display: flex; gap: 0; align-items: center; }
+  .stp > div { display: flex; align-items: center; gap: 10px; font-size: .833rem; color: var(--muted-foreground); }
+  .stp > div + div::before { content: ''; width: 56px; height: 1px; background: var(--border); margin: 0 14px; }
+  .stp b { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-items: center; font-size: .722rem; }
+  .stp .on { color: var(--primary); font-weight: 600; } .stp .on b { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .stp .ok b { border-color: var(--primary); color: var(--primary); }
+  .map { display: grid; grid-template-columns: 220px 1fr 1fr; gap: 10px 16px; align-items: center; }
+  .rule { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: .833rem; }
+  .rule .ok { color: var(--success-foreground); } .rule .no { color: var(--destructive); }
+  .res { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+</style>
+</head>
+<body data-role="supplier" data-active="lista">
+<div id="page" class="page medium">
+  <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Lista de precios</h1><p class="muted" style="margin:4px 0 0">Subí tu planilla de Excel o CSV. Leemos las columnas, las revisás y confirmás: recién ahí cambian los precios que ven los ingenieros.</p></div>
+  <section class="card pad"><div class="stp" id="stp"></div></section>
+  <div id="body" class="col" style="gap:20px"></div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, money } = App;
+  const STEPS = [['elegir', 'Elegir planilla'], ['revisar', 'Revisar la lectura'], ['confirmar', 'Confirmar']];
+  let paso = ['elegir', 'revisar', 'confirmar', 'resultado'].includes(Q('paso')) ? Q('paso') : 'elegir';
+  let estado = Q('estado'), scope = 'ALL', mapping = { code: 'Código', name: 'Descripción', brand: 'Marca', price: 'Precio lista', cur: '' };
+  const COLS = ['Código', 'Descripción', 'Marca', 'Rubro', 'Precio lista', 'Moneda', 'Stock'];
+  const sample = L.catalog.slice(0, 6);
+  function go(p) { paso = p; estado = null; App.setParam('paso', p === 'elegir' ? null : p); App.setParam('estado', null); render(); }
+  function rules() {
+    const ok = mapping.code && mapping.price && mapping.name && mapping.brand;
+    return [['La planilla tiene más de una fila válida', true], ['Todos los artículos declaran su marca', !!mapping.brand], ['Los códigos repetidos son pocos', true], ['Los precios no son todos iguales ni cero', !!mapping.price && mapping.price !== 'Stock'], ['Se descarta una porción razonable de las filas', !!ok]];
+  }
+  function render() {
+    const idx = STEPS.findIndex(s => s[0] === paso);
+    $('#stp').innerHTML = STEPS.map(([k, t], i) => `<div class="${paso === k ? 'on' : (idx < 0 || i < idx) ? 'ok' : ''}"><b>${(idx < 0 || i < idx) ? I('check') : i + 1}</b>${t}</div>`).join('');
+    let h = '';
+    if (paso === 'elegir') {
+      h = `<section class="card pad"><div class="b">Qué actualiza la planilla</div><div class="seg mt-8" data-choice id="scope"><button data-v="ALL" class="${scope === 'ALL' ? 'on' : ''}">Todo mi catálogo</button><button data-v="BRAND" class="${scope === 'BRAND' ? 'on' : ''}">Una marca</button></div>
+        ${scope === 'BRAND' ? '<label class="field mt-8" style="max-width:320px">Marca a actualizar<select class="select"><option>Schneider</option><option>ABB</option><option>Siemens</option><option>Zoloda</option></select></label><p class="xs muted">Los productos de otras marcas quedan como están.</p>' : '<div class="note warn mt-8">' + I('alert') + '<span><b>Hay precios vigentes.</b> Lo que no venga en la planilla se despublica al confirmar.</span></div>'}</section>
+        ${estado === 'error' ? `<div class="note err">${I('x-circle')}<span><b>No pudimos leer la planilla.</b> El archivo está dañado o no es Excel ni CSV. Probá exportarla de nuevo.</span></div>` : ''}
+        ${estado === 'leyendo' ? `<section class="card pad center" style="padding:48px"><span class="spin" style="margin:0 auto"></span><div class="b mt-16">Leyendo lista-precios-diciembre.xlsx…</div><div class="sm muted">Detectamos las columnas y la fila de encabezados. Tarda unos segundos.</div></section>`
+          : `<label class="dropzone" style="padding:56px" id="dz"><span class="icon-tile">${I('file-sheet')}</span><div class="b mt-8">Arrastrá tu planilla o elegila del disco</div><div class="sm muted">Excel (.xlsx) o CSV · hasta 10 MB · una hoja</div><span class="btn btn-primary mt-16">Elegir planilla</span></label>`}
+        <section class="card pad"><div class="b">Cargas anteriores</div><table class="tbl mt-8"><thead><tr><th>Fecha</th><th>Archivo</th><th>Alcance</th><th class="num">Creados</th><th class="num">Actualizados</th><th>Por</th></tr></thead><tbody>
+          <tr><td>02/12/2026</td><td>lista-noviembre.xlsx</td><td>Todo el catálogo</td><td class="num">4</td><td class="num">12</td><td>Rodrigo Medina</td></tr><tr><td>15/10/2026</td><td>schneider-oct.csv</td><td>Schneider</td><td class="num">0</td><td class="num">7</td><td>Rodrigo Medina</td></tr></tbody></table></section>`;
+    } else if (paso === 'revisar') {
+      const rs = rules(), pass = rs.every(r => r[1]);
+      h = `<section class="card pad"><div class="row between"><div><div class="b">lista-precios-diciembre.xlsx</div><div class="xs muted">Hoja «Precios» · 128 filas leídas</div></div><div class="row"><label class="field" style="flex-direction:row;align-items:center;gap:8px">Fila de encabezados<input class="input" type="number" value="3" min="1" style="width:70px"></label><label class="field" style="flex-direction:row;align-items:center;gap:8px">Formato numérico<select class="select" style="width:150px"><option>1.234,56</option><option>1,234.56</option></select></label><button class="btn btn-outline btn-sm" id="other">Elegir otra planilla</button></div></div></section>
+        <section class="card pad"><div class="b">Qué columna es cada dato</div><div class="map mt-16">${[['code', 'Código de producto', 'Obligatorio'], ['name', 'Nombre', 'Obligatorio'], ['brand', 'Marca', 'Obligatorio'], ['price', 'Precio unitario', 'Obligatorio'], ['cur', 'Moneda', 'Opcional']].map(([k, t, r]) => `<div><b class="sm">${t}</b> <span class="xs muted">${r}</span></div><select class="select" data-map="${k}"><option value="">Sin mapear</option>${COLS.map(c => `<option ${mapping[k] === c ? 'selected' : ''}>${c}</option>`).join('')}</select><span class="xs muted">${mapping[k] ? 'Ej.: ' + (k === 'price' ? money(sample[0].price) : k === 'code' ? sample[0].code : k === 'brand' ? sample[0].brand : k === 'cur' ? 'ARS' : sample[0].name) : k === 'cur' ? 'Con valor por defecto: ARS' : '<span style="color:var(--destructive)">Falta elegir la columna</span>'}</span>`).join('')}</div></section>
+        <section class="card pad"><div class="b">Reglas de catálogo</div><div class="mt-8">${rs.map(([t, ok]) => `<div class="rule"><span class="${ok ? 'ok' : 'no'}">${I(ok ? 'check-circle' : 'x-circle')}</span><span class="grow">${t}</span><span class="xs ${ok ? 'muted' : 'no'}">${ok ? 'Pasa' : 'No pasa'}</span></div>`).join('')}</div>
+          <div class="note ${pass ? 'ok' : 'err'} mt-16">${I(pass ? 'check' : 'alert')}<span>${pass ? 'Se puede importar. Mirá las advertencias antes de confirmar.' : 'Corregí lo que rechaza la planilla o cambiá el mapeo para poder confirmar.'}</span></div></section>
+        <section class="card"><div style="padding:14px 18px" class="b">Muestra de la lectura</div><table class="tbl"><thead><tr><th>Código</th><th>Nombre</th><th>Marca</th><th class="num">Precio</th></tr></thead><tbody>${sample.map(x => `<tr><td class="mono sm">${x.code}</td><td>${x.name}</td><td>${x.brand}</td><td class="num">${mapping.price ? money(x.price) : '—'}</td></tr>`).join('')}</tbody></table></section>
+        <div class="row between"><button class="btn btn-outline" id="back1">${I('arrow-l')}Volver</button><button class="btn btn-primary" id="cont" ${pass ? '' : 'disabled'}>Continuar ${I('arrow-r')}</button></div>`;
+    } else if (paso === 'confirmar') {
+      h = `<section class="card pad"><div class="b">Antes de confirmar</div><div class="res mt-16">${[['Válidas', 121, ''], ['Creados', 9, 'ok'], ['Actualizados', 104, 'info'], ['Despublicados', 3, 'warn']].map(([k, n, t]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${n}</div></div>`).join('')}</div>
+        <div class="note warn mt-16">${I('alert')}<span><b>Advertencias (7 filas).</b> 5 descartadas por precio vacío, 2 de otra marca. Se importa tal como la leímos.</span></div>
+        ${estado === 'ia-no-disponible' ? `<div class="note err mt-16">${I('cloud-off')}<span><b>La lectura con IA no está disponible ahora.</b> Los precios se importan igual; la vinculación de los 9 productos nuevos a su componente base queda pendiente y se retoma sola.</span></div>` : `<div class="note info mt-16">${I('sparkles')}<span>Los 9 productos nuevos los lee la IA para vincularlos a su componente base. Lo ves en Vinculación.</span></div>`}</section>
+        <div class="row between"><button class="btn btn-outline" id="back2">${I('arrow-l')}Volver al mapeo</button><button class="btn btn-cta" id="conf">Confirmar importación</button></div>`;
+    } else {
+      h = `<section class="card pad center" style="padding:40px"><span class="icon-tile" style="margin:0 auto;background:var(--success-surface);color:var(--success-foreground)">${I('check')}</span><h2 class="headline" style="margin:12px 0 4px">Catálogo actualizado</h2><p class="muted" style="margin:0">Tu lista de precios ya es la que ven los ingenieros al cotizar.</p>
+        <div class="res mt-24">${[['Creados', 9], ['Actualizados', 104], ['Despublicados', 3], ['Descartados', 7]].map(([k, n]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${n}</div></div>`).join('')}</div>
+        <div class="note info mt-16" style="text-align:left">${I('sparkles')}<span>Estamos leyendo 9 productos para vincularlos a su componente base.</span></div>
+        <div class="row mt-24" style="justify-content:center"><button class="btn btn-outline" data-href="d-prov-productos.html">Volver a mis productos</button><button class="btn btn-primary" data-href="d-prov-vinculacion.html">Ir a Vinculación</button></div></section>`;
+    }
+    $('#body').innerHTML = h; App.icons($('#body')); App.report();
+  }
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('#dz')) { e.preventDefault(); estado = 'leyendo'; render(); setTimeout(() => go('revisar'), 1400); }
+    if (t.closest('#other') || t.closest('#back1')) go('elegir');
+    if (t.closest('#cont')) go('confirmar');
+    if (t.closest('#back2')) go('revisar');
+    if (t.closest('#conf')) { t.closest('#conf').textContent = 'Importando…'; setTimeout(() => go('resultado'), 900); }
+  });
+  document.addEventListener('choice', e => { if (e.target.id === 'scope') { scope = e.detail; render(); } });
+  document.addEventListener('change', e => { const m = e.target.closest('[data-map]'); if (m) { mapping[m.dataset.map] = m.value; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>

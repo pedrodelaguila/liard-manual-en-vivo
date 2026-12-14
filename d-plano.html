@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Plano · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .pd-head { display: flex; align-items: center; gap: 16px; }
+  .pd-head h1 { font-size: 2rem; font-weight: 640; letter-spacing: -0.045em; line-height: 1.15; }
+  .pager { display: flex; align-items: center; gap: 14px; margin-top: 6px; color: var(--muted-foreground); }
+  .pager button { border: 0; background: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--foreground); padding: 4px 6px; border-radius: 8px; }
+  .pager button:hover { background: var(--muted); }
+  .pager button[disabled] { color: var(--muted-foreground); opacity: .6; }
+  .pager .pos { font-family: var(--mono); font-size: .833rem; }
+  .pd-bar { display: flex; align-items: center; gap: 16px; }
+  .reps { display: inline-flex; align-items: center; gap: 10px; padding: 4px 4px 4px 18px; border-radius: 999px; background: rgba(245,245,245,.85); border: 1px solid var(--border-70); color: var(--muted-foreground); }
+  .reps .stepper-num { height: 40px; box-shadow: var(--shadow-selected); border-color: transparent; }
+  .pd-tabs { padding: 4px; }
+  .pd-tabs > button { height: 40px; padding: 0 18px; font-size: .889rem; }
+  .pd-tabs .count { margin-left: 4px; }
+  .pd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+  .pd-grid.side { grid-template-columns: minmax(0, 1fr) 360px; }
+  .vw { overflow: hidden; }
+  .vw-tb { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .vw-tb .tg.on { background: var(--primary-10); color: var(--primary); border-color: rgba(0,88,190,.3); }
+  .vw-tb .count { background: var(--muted); border-radius: 999px; padding: 1px 7px; }
+  .vw-tools { margin-left: auto; display: inline-flex; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; background: #fff; }
+  .vw-tools button { width: 36px; height: 36px; border: 0; border-radius: 999px; background: none; display: grid; place-items: center; color: var(--foreground); }
+  .vw-tools button:hover { background: var(--muted); }
+  .vw-tools .sep2 { width: 1px; background: var(--border); margin: 6px 4px; }
+  .legend { position: absolute; left: 14px; bottom: 14px; background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; box-shadow: var(--shadow-surface); display: inline-flex; gap: 12px; align-items: center; font-size: .722rem; color: var(--muted-foreground); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 2px solid; margin-right: 4px; vertical-align: -1px; }
+  .vp { position: relative; height: 600px; overflow: hidden; background: #fff; cursor: grab; user-select: none; }
+  .vp.drag { cursor: grabbing; }
+  .vp.draw { cursor: crosshair; }
+  .vp .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .vp .rot { position: relative; width: 1200px; height: 760px; transform-origin: 600px 380px; }
+  .vp svg { display: block; }
+  .vw.fs { position: fixed; inset: 0; z-index: 95; border-radius: 0; display: flex; flex-direction: column; }
+  .vw.fs .vp { flex: 1; height: auto; }
+  .det.unres { border: 2px dashed var(--warning); background: rgba(245,158,11,.12); }
+  .det.unres .lab { background: var(--warning); color: var(--warning-solid-foreground); }
+  .det.man { border-color: var(--primary); background: rgba(0,88,190,.08); }
+  .det.man .lab { background: var(--primary); }
+  .det.flash { animation: flash 1.2s ease-out 2; }
+  @keyframes flash { 50% { box-shadow: 0 0 0 8px rgba(245,158,11,.35); } }
+  .det .lab { font-size: 11px; }
+  .drawrect { position: absolute; border: 2px dashed var(--primary); background: rgba(0,88,190,.08); }
+  .vw-hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: var(--primary); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: .778rem; box-shadow: var(--shadow-float); white-space: nowrap; }
+  .proc-over { position: absolute; inset: 0; background: rgba(255,255,255,.72); display: grid; place-items: center; }
+  .proc-card { width: 460px; padding: 24px; }
+  .stage-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: .833rem; }
+  .stage-list li { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); }
+  .stage-list li.done { color: var(--success-foreground); }
+  .stage-list li.cur { color: var(--primary); font-weight: 600; }
+  .sym-row { padding: 14px 18px; border-bottom: 1px solid var(--border-70); display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+  .sym-row:hover { background: rgba(244,244,252,.6); }
+  .sym-row.cent { background: var(--warning-surface); }
+  .sym-row:last-child { border-bottom: 0; }
+  .sug { white-space: nowrap; font-weight: 500; background: var(--muted); padding: 2px 8px; border-radius: 999px; font-size: .722rem; color: var(--foreground); }
+  .side-panel { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: .833rem; }
+  .kv dt { color: var(--muted-foreground); } .kv dd { margin: 0; font-weight: 500; }
+  .bs-head { display: flex; align-items: center; gap: 14px; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  .bs-stats { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); }
+  .bs-stats > div { padding: 18px 24px; }
+  .bs-stats > div + div { border-left: 1px solid var(--border); }
+  .bs-stats .v { font-size: 1.611rem; font-weight: 700; letter-spacing: -0.02em; margin: 4px 0; }
+  .occ { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--secondary-100); gap: 2px; }
+  .occ i { display: block; height: 100%; }
+  .ck { stroke: var(--foreground); } .cr { stroke: var(--red-500); } .cg { stroke: var(--green-500); } .cb { stroke: var(--primary); }
+  .tk { fill: var(--foreground); font-family: var(--mono); } .tb { fill: var(--primary); font-family: var(--mono); } .tr { fill: var(--red-500); font-family: var(--mono); }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page">
+  <section class="flow" id="flow"></section>
+
+  <header class="panel pd-head">
+    <div class="grow">
+      <h1 id="pd-name">TS-Servicios.dxf</h1>
+      <div class="pager"><button id="pg-prev">‹ Anterior</button><span class="pos" id="pg-pos">2 / 6</span><button id="pg-next">Siguiente ›</button><span id="pd-badge"></span></div>
+    </div>
+    <button class="btn btn-outline btn-lg" id="pd-build"><span data-i="clipboard"></span>Armar BOM de este tablero</button>
+    <span id="pd-review"></span>
+  </header>
+
+  <div class="pd-bar">
+    <div class="reps" title="Cuántas veces entra este tablero en la obra: multiplica sus cantidades en el BOM.">
+      <span>Repeticiones en la obra</span>
+      <span class="stepper-num"><button data-step="-1" aria-label="Una repetición menos"><span data-i="minus"></span></button><input id="reps" type="number" min="1" value="1" aria-label="Repeticiones en la obra"><button data-step="1" aria-label="Una repetición más"><span data-i="plus"></span></button></span>
+    </div>
+    <div class="seg pd-tabs" data-tabs="vista" data-tabs-param="vista" role="tablist" aria-label="Vista del plano">
+      <button data-tab="cad" class="on"><span data-i="eye"></span>Visor CAD</button>
+      <button data-tab="bom"><span data-i="table"></span>BOM del plano <span class="count" id="bom-count">0</span></button>
+    </div>
+    <span class="grow"></span>
+    <span class="back" data-href="d-proyecto.html" style="height:48px;padding:0 22px"><span data-i="arrow-l"></span>Volver a los planos</span>
+  </div>
+
+  <div id="pd-notice"></div>
+
+  <div data-pane="vista:cad">
+    <div class="pd-grid" id="pd-grid">
+      <section class="card vw" id="vw">
+        <div class="vw-tb">
+          <button class="btn btn-outline btn-sm tg" id="tg-mark" title="Dibujá un rectángulo sobre un componente que la IA no vio"><span data-i="scan"></span>Marcar componente</button>
+          <button class="btn btn-outline btn-sm tg on" id="tg-det"><span data-i="focus"></span>Detecciones <span class="count" id="det-count">0</span></button>
+          <div class="vw-tools" role="toolbar" aria-label="Vista del plano">
+            <button data-vz="in" aria-label="Acercar" title="Acercar"><span data-i="zoom-in"></span></button>
+            <button data-vz="out" aria-label="Alejar" title="Alejar"><span data-i="zoom-out"></span></button>
+            <button data-vz="fit" aria-label="Ver el plano entero (F)" title="Ver el plano entero (F)"><span data-i="focus"></span></button>
+            <button data-vz="rot" aria-label="Rotar la vista" title="Rotar la vista"><span data-i="rotate"></span></button>
+            <span class="sep2"></span>
+            <button data-vz="fs" aria-label="Pantalla completa" title="Pantalla completa" id="vz-fs"><span data-i="maximize"></span></button>
+          </div>
+        </div>
+        <div class="vp" id="vp"><div class="stage" id="stage"><div class="rot" id="rot"></div></div>
+          <span class="legend" id="legend"><span>Confianza:</span><span><i style="border-color:var(--green-500)"></i>alta</span><span><i style="border-color:var(--warning)"></i>media</span><span><i style="border-color:var(--red-500)"></i>baja</span><span><i style="border-color:var(--warning);border-style:dashed"></i>sin identificar</span></span></div>
+      </section>
+      <aside class="col gap-16" id="pd-side"></aside>
+    </div>
+  </div>
+
+  <div data-pane="vista:bom" hidden>
+    <div class="col gap-24" id="bom-pane"></div>
+  </div>
+</div>
+
+<div class="modal" id="marcar"><form class="dialog" id="mk-form" data-validate>
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Nuevo componente marcado</h2><p>Decí qué es lo que marcaste en el plano: se suma al BOM de este tablero.</p></div>
+  <div class="dialog-b">
+    <div class="field"><label for="mk-mat">Material</label><input class="input" id="mk-mat" list="mk-mats" required placeholder="Buscar o escribir un material…"><span class="err-msg">Elegí o escribí el material.</span></div>
+    <datalist id="mk-mats"></datalist>
+    <div class="field"><label for="mk-spec">Especificación</label><input class="input" id="mk-spec" placeholder="Ej: 2x16A Curva C"></div>
+    <div class="field"><label for="mk-qty">Cantidad</label><div><span class="stepper-num"><button type="button" data-step="-1" aria-label="Restar uno"><span data-i="minus"></span></button><input id="mk-qty" type="number" min="1" value="1" aria-label="Cantidad"><button type="button" data-step="1" aria-label="Sumar uno"><span data-i="plus"></span></button></span></div></div>
+  </div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary">Agregar al BOM</button></div>
+</form></div>
+
+<div class="modal" id="descartar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>¿Descartar este símbolo?</h2><p id="ds-text">No se computa en el BOM. Si te equivocaste, lo recuperás desde las cajas descartadas del visor.</p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-danger" id="ds-ok"><span data-i="trash"></span>Descartar símbolo</button></div>
+</div></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const estado = Q('estado');
+  const KIND = { 'Interruptor termomagnético': 'itm', 'Interruptor diferencial': 'id', 'Protector de sobretensión': 'dps', 'Interruptor automático en caja moldeada': 'itm', 'Contactor': 'k', 'Guardamotor': 'gm', 'Relé térmico': 'rt', 'Relé auxiliar': 'ra', 'Temporizador': 'tm', 'Fuente de alimentación': 'ps', 'Transformador de mando': 'tr' };
+  const CIRC = ['Ilum. palier', 'Tomas palier', 'Ilum. hall', 'Portero', 'Tomas sala máq.', 'Ilum. escalera', 'Ventilación', 'Reserva'];
+  const plans = L.plans.map(p => Object.assign({}, p, { status: p.status === 'Revisado' ? 'reviewed' : p.status === 'Listo' ? 'ready' : 'error', unresolved: p.unresolved || 0 }));
+  let idx = Math.max(0, plans.findIndex(p => p.id === (Q('plano') || (estado === 'error' ? 'ts-asc' : 'ts-serv'))));
+  if (estado === 'error') idx = plans.findIndex(p => p.id === 'ts-asc');
+  if (estado === 'procesando') plans[idx].status = 'processing';
+
+  /* ---------- Etapas ---------- */
+  function renderFlow() {
+    const unrev = plans.filter(p => p.status === 'ready').length;
+    const s = [['done', 'Planos', '5 planos procesados'], [unrev ? 'warn' : 'done', 'Revisión', unrev ? unrev + (unrev === 1 ? ' plano sin revisar' : ' planos sin revisar') : '5 planos revisados'], ['warn', 'Armado del BOM', '2 líneas sin completar'], ['soft', 'Cotización', 'Falta elegir proveedores'], ['wait', 'Pedido', '1 enviado, esperando respuesta'], ['', 'Presupuesto', 'Nada aceptado todavía']];
+    const hrefs = ['d-proyecto.html', 'd-proyecto.html', 'd-armado.html', 'd-cotizacion.html', 'd-pedidos.html', 'd-presupuesto.html'];
+    const ic = (st, i) => st === 'done' ? I('check') : st === 'warn' || st === 'soft' ? I('alert') : st === 'wait' ? I('clock') : (i + 1);
+    $('#flow').innerHTML = '<div class="flow-steps" role="list" aria-label="Pasos de la obra">' + s.map((x, i) => `<div class="flow-step ${x[0]} ${i === 1 ? 'cur' : ''}" role="listitem" data-href="${hrefs[i]}" title="${x[1]}: ${x[2]}"><div class="fs-row"><span class="fs-ic">${ic(x[0], i)}</span><div style="min-width:0"><div class="fs-t trunc">${x[1]}</div><div class="fs-s trunc">${x[2]}</div></div></div></div>`).join('') + '</div>' +
+      '<div class="flow-foot"><span>' + s.filter(x => x[0] === 'done').length + ' de 6 listos</span><button class="btn btn-primary btn-sm" data-href="d-armado.html">Siguiente: Armado del BOM ' + I('chev-r') + '</button></div>';
+  }
+
+  /* ---------- Datos del plano ---------- */
+  function planLines(p) {
+    return L.bom.filter(l => l.boards === 'Todos los tableros' || l.boards.split(', ').includes(p.board)).map(l => {
+      const nb = l.boards === 'Todos los tableros' ? 6 : l.boards.split(', ').length;
+      return Object.assign({}, l, { drawn: Math.max(1, Math.round(l.qty / nb / (p.reps || 1))) });
+    });
+  }
+  let cur, lines, comps, unres, manual, reps, discarded;
+  function load() {
+    cur = plans[idx];
+    lines = planLines(cur);
+    reps = cur.reps;
+    manual = []; discarded = [];
+    // Un símbolo por salida: hasta 8, con los componentes de protección y maniobra del tablero
+    const main = lines.find(l => l.cat <= 2) ? lines.filter(l => l.cat <= 2 || l.cat === 5) : [];
+    comps = [];
+    for (let i = 0; i < 8 && main.length; i++) {
+      const l = main[i % main.length];
+      comps.push({ i, x: 150 + i * 120, line: l, kind: KIND[l.base] || 'itm', conf: ['hi', 'hi', 'mid', 'hi', 'lo', 'hi', 'mid', 'hi'][i], pct: [97, 94, 71, 92, 48, 95, 66, 90][i] });
+    }
+    unres = cur.unresolved ? [
+      { id: 'u1', x: 1028, y: 560, w: 64, h: 70, loc: 'Junto a la salida C8 (abajo a la derecha)', desc: 'Rectángulo con dos contactos y una bobina, sin texto al lado.', sug: 'Relé auxiliar 2C 24 Vcc' },
+      { id: 'u2', x: 1104, y: 560, w: 64, h: 70, loc: 'Al lado de la bornera X1', desc: 'Círculo con una aguja y la marca «T».', sug: 'Temporizador multifunción' },
+    ].slice(0, cur.unresolved) : [];
+  }
+
+  /* ---------- Dibujo unifilar ---------- */
+  function sym(c) {
+    const x = c.x, y = 300, k = c.kind;
+    let s = `<g class="cg" stroke-width="1.8" fill="none"><line x1="${x}" y1="240" x2="${x}" y2="${y}"/>`;
+    if (k === 'k' || k === 'ra' || k === 'tm') {
+      s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 18}"/><path d="M${x - 6} ${y + 14} a6 6 0 0 0 12 0"/><line x1="${x}" y1="${y + 52}" x2="${x - 16}" y2="${y + 24}"/><line x1="${x}" y1="${y + 52}" x2="${x}" y2="${y + 80}"/>`;
+      s += `<rect x="${x + 18}" y="${y + 24}" width="22" height="16" class="cr"/><line x1="${x + 6}" y1="${y + 32}" x2="${x + 18}" y2="${y + 32}" stroke-dasharray="3 3"/>`;
+      if (k === 'tm') s += `<circle cx="${x + 29}" cy="${y + 32}" r="5" class="cb"/>`;
+    } else if (k === 'ps' || k === 'tr') {
+      s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 14}"/><circle cx="${x}" cy="${y + 26}" r="12"/><circle cx="${x}" cy="${y + 42}" r="12"/><line x1="${x}" y1="${y + 54}" x2="${x}" y2="${y + 80}"/>`;
+    } else {
+      s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 18}"/><path d="M${x - 5} ${y + 13} l10 10 M${x + 5} ${y + 13} l-10 10"/><line x1="${x}" y1="${y + 52}" x2="${x - 16}" y2="${y + 24}"/><circle cx="${x}" cy="${y + 52}" r="2.5"/><line x1="${x}" y1="${y + 52}" x2="${x}" y2="${y + 80}"/>`;
+      if (k === 'id') s += `<ellipse cx="${x - 5}" cy="${y + 40}" rx="16" ry="6" class="cb"/>`;
+      if (k === 'gm' || k === 'rt') s += `<path d="M${x + 10} ${y + 30} h8 v10 h-8" class="cr"/>`;
+      if (k === 'dps') s += `<path d="M${x + 12} ${y + 20} l6 10 l-6 0 l6 10" class="cr"/>`;
+    }
+    s += `<line x1="${x}" y1="${y + 80}" x2="${x}" y2="560"/><path d="M${x - 6} 548 l6 12 l6 -12" /></g>`;
+    const t = c.line.text.split(' ');
+    s += `<text x="${x + 22}" y="${y + 6}" font-size="12" class="tb">Q${c.i + 1}</text>`;
+    s += `<text x="${x - 40}" y="${y + 104}" font-size="11" class="tk">${t.slice(1).join(' ') || t[0]}</text>`;
+    s += `<text x="${x - 40}" y="${y + 118}" font-size="10" class="tk">${c.line.spec.split(' · ').slice(2, 3).join('')}</text>`;
+    s += `<text x="${x + 4}" y="640" font-size="11" class="tk" transform="rotate(-90 ${x + 4} 640)">${CIRC[c.i]}</text>`;
+    return s;
+  }
+  function planSVG() {
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="Esquema unifilar de ${cur.board}"><rect width="1200" height="760" fill="#fff"/>`;
+    s += `<rect x="60" y="120" width="1080" height="470" fill="none" class="cr" stroke-width="2"/>`;
+    s += `<text x="76" y="144" font-size="13" class="tk">${cur.board.toUpperCase()}</text><text x="76" y="162" font-size="10" class="tk">ESQUEMA UNIFILAR · 3x380/220 V · 50 Hz</text>`;
+    s += `<line x1="600" y1="40" x2="600" y2="140" class="cg" stroke-width="2.4"/><text x="612" y="58" font-size="11" class="tk">ALIM. DESDE TG</text><text x="612" y="74" font-size="10" class="tk">4x25+T mm² · IRAM 2178</text>`;
+    s += `<g class="cg" stroke-width="2.4" fill="none"><line x1="600" y1="140" x2="600" y2="160"/><path d="M594 155 l12 12 M606 155 l-12 12"/><line x1="600" y1="196" x2="580" y2="166"/><circle cx="600" cy="196" r="3"/><line x1="600" y1="196" x2="600" y2="240"/></g>`;
+    s += `<text x="618" y="182" font-size="12" class="tr">Q0 4x63A · 10kA</text>`;
+    s += `<line x1="110" y1="240" x2="1090" y2="240" class="cr" stroke-width="4"/><text x="112" y="232" font-size="10" class="tk">BARRA 3F+N</text>`;
+    comps.forEach(c => { s += sym(c); });
+    unres.forEach(u => { s += `<g class="ck" stroke-width="1.6" fill="none"><rect x="${u.x + 14}" y="${u.y + 14}" width="36" height="26"/><line x1="${u.x + 20}" y1="${u.y + 50}" x2="${u.x + 44}" y2="${u.y + 50}"/><line x1="${u.x + 32}" y1="${u.y + 40}" x2="${u.x + 32}" y2="${u.y + 60}"/></g>`; });
+    s += `<g><rect x="140" y="660" width="560" height="34" fill="none" class="ck" stroke-width="1.4"/>`;
+    for (let i = 0; i < 14; i++) s += `<line x1="${180 + i * 40}" y1="660" x2="${180 + i * 40}" y2="694" class="ck" stroke-width=".8"/><text x="${152 + i * 40}" y="682" font-size="9" class="tk">${i + 1}</text>`;
+    s += `<text x="140" y="712" font-size="10" class="tk">BORNERA X1 · 4 mm²</text></g>`;
+    s += `<g transform="translate(830,640)"><rect width="310" height="96" fill="none" class="ck" stroke-width="1.4"/><text x="12" y="24" font-size="12" class="tk">EDIFICIO CENTRAL TORRE A</text><text x="12" y="46" font-size="10" class="tk">${cur.board.toUpperCase()} · ${cur.file}</text><text x="12" y="66" font-size="10" class="tk">HOJA 1/1 · ESC. S/E</text><text x="12" y="84" font-size="10" class="tb">REV. B — 11/2026</text></g>`;
+    return s + '</svg>';
+  }
+
+  /* ---------- Visor: zoom, arrastre, rotación ---------- */
+  const vp = $('#vp'), stage = $('#stage'), rot = $('#rot');
+  let vz = { s: 1, x: 0, y: 0, r: 0 }, showDet = true, markMode = false, selId = null, drag = null, centred = null;
+  function applyVz() { stage.style.transform = `translate(${vz.x}px,${vz.y}px) scale(${vz.s})`; rot.style.transform = `rotate(${vz.r}deg)`; }
+  function fitVz() { const r = vp.getBoundingClientRect(); const odd = vz.r % 180 !== 0; const w = odd ? 760 : 1200, h = odd ? 1200 : 760; const s = Math.min(r.width / w, r.height / h) * .96; vz.s = s; vz.x = (r.width - 1200 * s) / 2; vz.y = (r.height - 760 * s) / 2; applyVz(); }
+  function zoomAt(f, cx, cy) { const r = vp.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx; cy = cy == null ? r.height / 2 : cy; const ns = Math.max(.25, Math.min(8, vz.s * f)); vz.x = cx - (cx - vz.x) * ns / vz.s; vz.y = cy - (cy - vz.y) * ns / vz.s; vz.s = ns; applyVz(); }
+  const toStage = e => { const r = vp.getBoundingClientRect(); return { x: (e.clientX - r.left - vz.x) / vz.s, y: (e.clientY - r.top - vz.y) / vz.s }; };
+  $$('[data-vz]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.vz;
+    if (k === 'in') zoomAt(1.25); else if (k === 'out') zoomAt(.8); else if (k === 'fit') fitVz();
+    else if (k === 'rot') { vz.r = (vz.r + 90) % 360; fitVz(); }
+    else if (k === 'fs') { const on = $('#vw').classList.toggle('fs'); b.title = on ? 'Salir de pantalla completa' : 'Pantalla completa'; b.setAttribute('aria-label', b.title); b.innerHTML = I(on ? 'x' : 'maximize'); requestAnimationFrame(fitVz); }
+  }));
+  vp.addEventListener('wheel', e => { e.preventDefault(); const r = vp.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : .89, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  vp.addEventListener('mousedown', e => {
+    if (e.target.closest('.det') && !markMode) return;
+    if (markMode && vz.r === 0) { const p = toStage(e); drag = { k: 'draw', x0: p.x, y0: p.y }; return; }
+    drag = { k: 'pan', cx: e.clientX, cy: e.clientY, x: vz.x, y: vz.y }; vp.classList.add('drag');
+  });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    if (drag.k === 'pan') { vz.x = drag.x + e.clientX - drag.cx; vz.y = drag.y + e.clientY - drag.cy; applyVz(); return; }
+    const p = toStage(e); let r = rot.querySelector('.drawrect');
+    if (!r) { r = document.createElement('div'); r.className = 'drawrect'; rot.appendChild(r); }
+    Object.assign(r.style, { left: Math.min(p.x, drag.x0) + 'px', top: Math.min(p.y, drag.y0) + 'px', width: Math.abs(p.x - drag.x0) + 'px', height: Math.abs(p.y - drag.y0) + 'px' });
+  });
+  window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    if (drag.k === 'draw') {
+      const r = rot.querySelector('.drawrect');
+      if (r && r.offsetWidth > 12 && r.offsetHeight > 12) { pendingZone = { x: r.offsetLeft, y: r.offsetTop, w: r.offsetWidth, h: r.offsetHeight }; App.open('marcar'); }
+      else if (r) r.remove();
+    }
+    drag = null; vp.classList.remove('drag');
+  });
+  document.addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === 'Escape' && markMode) setMark(false);
+    if (e.key === 'f' || e.key === 'F') fitVz();
+  });
+
+  /* ---------- Cajas ---------- */
+  function renderBoxes() {
+    rot.innerHTML = planSVG();
+    if (cur.status === 'error' || cur.status === 'processing') return;
+    let h = '';
+    if (showDet) comps.forEach(c => {
+      if (discarded.includes(c.i)) return;
+      h += `<div class="det ${c.conf} ${selId === 'c' + c.i ? 'sel' : ''}" data-box="c${c.i}" style="left:${c.x - 34}px;top:292px;width:84px;height:96px" title="${c.line.text} · ${c.line.base} · confianza ${c.pct} %"><span class="lab">${c.pct}%</span></div>`;
+    });
+    unres.forEach(u => { h += `<div class="det unres ${centred === u.id ? 'flash' : ''}" data-unres="${u.id}" style="left:${u.x}px;top:${u.y}px;width:${u.w}px;height:${u.h}px" title="Símbolo sin identificar"><span class="lab">?</span></div>`; });
+    manual.forEach((m, i) => { h += `<div class="det man ${selId === 'm' + i ? 'sel' : ''}" data-box="m${i}" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px"><span class="lab">${m.mat}</span></div>`; });
+    rot.insertAdjacentHTML('beforeend', h);
+    $('#det-count').textContent = comps.length - discarded.length;
+  }
+  rot.addEventListener('click', e => {
+    if (markMode) return;
+    const b = e.target.closest('[data-box]'); if (b) { selId = b.dataset.box; renderBoxes(); renderSide(); return; }
+    const u = e.target.closest('[data-unres]'); if (u) { centred = u.dataset.unres; renderSide(); renderBoxes(); }
+  });
+  $('#tg-det').addEventListener('click', () => { showDet = !showDet; $('#tg-det').classList.toggle('on', showDet); $('#tg-det').title = showDet ? 'Ocultar lo que detectó la IA' : 'Ver las cajas que detectó la IA, coloreadas por confianza'; $('#legend').hidden = !showDet; if (!showDet && selId && selId[0] === 'c') selId = null; renderBoxes(); renderSide(); });
+  function setMark(on) {
+    markMode = on; vp.classList.toggle('draw', on); $('#tg-mark').classList.toggle('on', on);
+    $('#tg-mark').title = on ? 'Salir del modo marcado (Esc)' : 'Dibujá un rectángulo sobre un componente que la IA no vio';
+    const hint = vp.querySelector('.vw-hint'); if (hint) hint.remove();
+    if (on) { if (vz.r) { vz.r = 0; fitVz(); } vp.insertAdjacentHTML('beforeend', '<div class="vw-hint">Dibujá un rectángulo sobre el componente que la IA no vio · Esc para salir</div>'); }
+  }
+  $('#tg-mark').addEventListener('click', () => { if (cur.status === 'processing') return; setMark(!markMode); });
+
+  /* ---------- Marcar componente ---------- */
+  let pendingZone = null;
+  $('#mk-mats').innerHTML = Array.from(new Set(L.bom.map(l => l.base))).map(b => `<option>${b}</option>`).join('');
+  $('#mk-form').addEventListener('valid', () => {
+    const z = pendingZone || { x: 960, y: 420, w: 80, h: 90 };
+    const mat = $('#mk-mat').value.trim(), spec = $('#mk-spec').value.trim() || 'Sin especificación', qty = Math.max(1, +$('#mk-qty').value || 1);
+    manual.push(Object.assign({ mat, spec, qty }, z));
+    pendingZone = null; const r = rot.querySelector('.drawrect'); if (r) r.remove();
+    setMark(false);
+    $('#mk-mat').value = ''; $('#mk-spec').value = ''; $('#mk-qty').value = 1;
+    toast('Se agregó «' + mat + ' · ' + spec + '» en el BOM.');
+    renderBoxes(); renderBom();
+  });
+  $('#marcar').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'marcar') { const r = rot.querySelector('.drawrect'); if (r) r.remove(); pendingZone = null; } });
+
+  /* ---------- Panel lateral: símbolos sin resolver y símbolo elegido ---------- */
+  let editing = null, toDiscard = null;
+  function renderSide() {
+    const side = $('#pd-side');
+    let h = '';
+    if (selId) {
+      const isMan = selId[0] === 'm';
+      const c = isMan ? null : comps.find(x => 'c' + x.i === selId);
+      const m = isMan ? manual[+selId.slice(1)] : null;
+      h += `<section class="card side-panel">
+        <div class="row between"><div class="b">Símbolo seleccionado</div><button class="btn btn-ghost btn-icon sm" data-side="close" aria-label="Cerrar">${I('x', 'ic-4')}</button></div>
+        ${isMan ? `<span class="badge info" style="align-self:flex-start">${I('scan')}Componente marcado a mano</span>` : `<span class="badge ${c.conf === 'hi' ? 'ok' : c.conf === 'mid' ? 'warn' : 'err'}" style="align-self:flex-start">Confianza ${c.conf === 'hi' ? 'alta' : c.conf === 'mid' ? 'media' : 'baja'} · ${c.pct} %</span>`}
+        <div class="xs b muted" style="text-transform:uppercase;letter-spacing:.06em">${isMan ? 'Lo que marcaste' : 'Qué leyó el detector'}</div>
+        <dl class="kv"><dt>Material</dt><dd>${isMan ? m.mat : c.line.base}</dd><dt>Especificación</dt><dd>${isMan ? m.spec : c.line.spec}</dd><dt>Texto del plano</dt><dd class="mono">${isMan ? '—' : c.line.text}</dd><dt>En qué fila cuenta</dt><dd>${isMan ? m.mat : c.line.base + ' · ' + c.line.brand}</dd></dl>
+        <div class="row gap-8"><button class="btn btn-outline btn-sm grow" data-side="fix">${I('pencil')}Corregir símbolo</button><button class="btn btn-danger-o btn-sm grow" data-side="out">${I('ban')}Fuera del cómputo</button></div>
+        <div class="xs muted">1 símbolo en este plano</div></section>`;
+    }
+    const live = cur.status === 'ready' || cur.status === 'reviewed';
+    if (unres.length && live) {
+      h += `<section class="card" style="overflow:hidden"><div class="row top" style="padding:16px 18px;border-bottom:1px solid var(--border-70)">
+        <div class="grow"><h2 class="row gap-6 lg b" style="letter-spacing:-0.02em"><span style="color:var(--warning-foreground)">${I('alert')}</span>Símbolos sin resolver</h2>
+        <div class="sm muted">${unres.length === 1 ? '1 símbolo que no se pudo identificar' : unres.length + ' símbolos que no se pudieron identificar'}</div></div></div>
+        ${unres.map(u => `<div class="sym-row ${centred === u.id ? 'cent' : ''}" data-sym="${u.id}">
+          <div class="row top gap-8"><div class="grow"><button class="b link" style="border:0;background:none;padding:0;color:var(--foreground);text-align:left" title="Centrar en el plano" data-centre="${u.id}">${u.loc}</button>
+            <div class="xs muted mt-4">${u.desc}</div><div class="xs mt-4"><span class="muted">Sugerencia: </span><span class="sug">${u.sug}</span></div></div>
+            ${editing === u.id ? '' : `<button class="btn btn-outline btn-sm" data-assign="${u.id}">Asignar</button><button class="btn btn-ghost btn-icon sm" data-discard="${u.id}" title="Descartar símbolo (no computar)" aria-label="Descartar ${u.loc}">${I('trash', 'ic-4')}</button>`}</div>
+          ${editing === u.id ? `<form class="col gap-8" data-assign-form="${u.id}">
+            <div class="field"><label class="xs" for="as-mat">Componente</label><select class="select sm" id="as-mat" required><option value="">Elegí el componente base…</option>${Array.from(new Set(L.bom.map(l => l.base))).map(b => `<option ${u.sug.startsWith(b) ? 'selected' : ''}>${b}</option>`).join('')}</select><span class="err-msg">Elegí qué componente es.</span></div>
+            <div class="field"><label class="xs" for="as-spec">Especificación</label><input class="input sm" id="as-spec" placeholder="Ej: Schneider · 9-14A Magnetotérmico" value="${u.sug.replace(/^\S+ \S+ ?/, '')}"></div>
+            <div class="row gap-8"><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancelar</button><button class="btn btn-primary btn-sm grow">Asignar componente</button></div></form>` : ''}
+        </div>`).join('')}
+        <div style="padding:12px 18px;border-top:1px solid var(--border-70)"><button class="btn btn-ghost btn-sm" data-href="d-editor-bom.html" title="Resolver varios a la vez en el Editor de BOM">${I('external')}Resolver en el Editor de BOM</button></div></section>`;
+    } else if (live && cur.unresolved && !unres.length) {
+      h += `<div class="note ok">${I('check-circle')}<span>Todos los símbolos quedaron resueltos. Ya podés marcar el plano como revisado.</span></div>`;
+    }
+    side.innerHTML = h;
+    const had = $('#pd-grid').classList.contains('side');
+    $('#pd-grid').classList.toggle('side', !!h);
+    if (had !== !!h) requestAnimationFrame(fitVz);
+    App.report();
+  }
+  $('#pd-side').addEventListener('click', e => {
+    const t = e.target;
+    const sd = t.closest('[data-side]');
+    if (sd) {
+      if (sd.dataset.side === 'close') selId = null;
+      if (sd.dataset.side === 'fix') toast('En la app se abre el corrector: cambiás el material o la especificación que leyó el detector.');
+      if (sd.dataset.side === 'out') {
+        if (selId[0] === 'c') discarded.push(+selId.slice(1)); else manual.splice(+selId.slice(1), 1);
+        selId = null; toast('El símbolo quedó fuera del cómputo. Lo recuperás desde las cajas descartadas.'); renderBom();
+      }
+      renderBoxes(); renderSide(); return;
+    }
+    const ce = t.closest('[data-centre]') || (t.closest('[data-sym]') && !t.closest('button, form, select, input') ? t.closest('[data-sym]') : null);
+    if (ce) { centred = ce.dataset.centre || ce.dataset.sym; const u = unres.find(x => x.id === centred); const r = vp.getBoundingClientRect(); vz.r = 0; vz.s = 1.6; vz.x = r.width / 2 - (u.x + u.w / 2) * vz.s; vz.y = r.height / 2 - (u.y + u.h / 2) * vz.s; applyVz(); renderBoxes(); renderSide(); return; }
+    const as = t.closest('[data-assign]'); if (as) { editing = as.dataset.assign; renderSide(); return; }
+    if (t.closest('[data-cancel]')) { editing = null; renderSide(); return; }
+    const ds = t.closest('[data-discard]'); if (ds) { toDiscard = ds.dataset.discard; App.open('descartar'); }
+  });
+  $('#pd-side').addEventListener('submit', e => {
+    const f = e.target.closest('[data-assign-form]'); if (!f) return;
+    e.preventDefault();
+    const sel = f.querySelector('select');
+    if (!sel.value) { sel.closest('.field').classList.add('invalid'); return; }
+    const id = f.dataset.assignForm; const spec = f.querySelector('#as-spec').value.trim();
+    const u = unres.find(x => x.id === id);
+    unres = unres.filter(x => x.id !== id); editing = null;
+    manual.push({ mat: sel.value, spec: spec || 'Sin especificación', qty: 1, x: u.x, y: u.y, w: u.w, h: u.h });
+    toast('Asignaste «' + sel.value + '». ' + (unres.length ? 'Queda ' + unres.length + ' símbolo sin resolver.' : 'No quedan símbolos sin resolver.'));
+    afterResolve();
+  });
+  $('#ds-ok').addEventListener('click', () => { unres = unres.filter(x => x.id !== toDiscard); App.close('descartar'); toast('Descartaste el símbolo: no se computa en el BOM.'); afterResolve(); });
+  function afterResolve() { cur.unresolved = unres.length ? unres.length : cur.unresolved; renderBoxes(); renderSide(); renderReview(); renderBom(); }
+
+  /* ---------- Revisado ---------- */
+  function renderReview() {
+    const box = $('#pd-review');
+    const n = unres.length;
+    const bd = { reviewed: ['ok-solid', 'check-circle', 'Revisado'], ready: ['ok', 'check-circle', 'Listo'], error: ['err', 'alert', 'Error'], processing: ['info', 'refresh', 'En Proceso'] }[cur.status];
+    $('#pd-badge').innerHTML = `<span class="badge ${bd[0]}">${I(bd[1], cur.status === 'processing' ? 'spin' : '')}${bd[2]}</span>`;
+    $('#pd-build').hidden = cur.status === 'error' || cur.status === 'processing';
+    if (cur.status === 'error' || cur.status === 'processing') { box.innerHTML = ''; return; }
+    if (cur.status === 'reviewed') box.innerHTML = `<button class="btn btn-success-o btn-lg" id="rv" title="Deshacer: volver a dejarlo sin revisar">${I('check-circle')}Revisado ${I('undo')}</button>`;
+    else if (n) box.innerHTML = `<button class="btn btn-cta btn-lg" disabled title="Asigná o descartá ${n === 1 ? 'el símbolo sin identificar' : 'los ' + n + ' símbolos sin identificar'} para marcarlo como revisado.">${I('check-circle')}Marcar como revisado (${n === 1 ? 'falta 1' : 'faltan ' + n})</button>`;
+    else box.innerHTML = `<button class="btn btn-cta btn-lg" id="rv" title="Con la R se marca y se abre el siguiente sin revisar">${I('check-circle')}Marcar como revisado</button>`;
+  }
+  $('#pd-review').addEventListener('click', e => {
+    if (!e.target.closest('#rv')) return;
+    if (cur.status === 'reviewed') { cur.status = 'ready'; toast('El plano volvió a quedar sin revisar.'); }
+    else { cur.status = 'reviewed'; toast('«' + cur.file + '» quedó revisado.'); }
+    renderReview(); renderFlow();
+  });
+
+  /* ---------- Avisos: error y procesando ---------- */
+  let procTimer = null;
+  function renderNotice() {
+    const n = $('#pd-notice');
+    if (cur.status === 'error') {
+      n.innerHTML = `<div class="note err" role="status">${I('alert')}<span class="grow"><b>Plano muy grande.</b> El plano "${cur.file}" es demasiado grande para procesarlo entero. Dividilo en tableros más chicos.</span><button class="btn btn-outline btn-sm" id="retry" title="Reintentar procesamiento">${I('refresh')}Reintentar</button></div>`;
+    } else if (cur.status === 'processing') {
+      n.innerHTML = `<div class="note info" role="status">${I('loader', 'spin')}<span><b>Este plano se está procesando.</b> Podés seguir trabajando o cerrar la página: el estado se actualiza solo.</span></div>`;
+    } else n.innerHTML = '';
+  }
+  $('#pd-notice').addEventListener('click', e => { if (e.target.closest('#retry')) { cur.status = 'processing'; toast('El plano volvió a la cola. Cada intento consume una detección con IA.'); renderAll(); } });
+  const STAGES = ['Convirtiendo el archivo a DXF', 'Analizando entidades geométricas…', 'Detectando los símbolos con IA', 'Leyendo las especificaciones', 'Armando el BOM del tablero'];
+  function startProcessing() {
+    clearInterval(procTimer);
+    let pct = estado === 'procesando' && !procTimer ? 38 : 0;
+    const over = document.createElement('div'); over.className = 'proc-over scan-line';
+    vp.appendChild(over);
+    const draw = () => {
+      const st = Math.min(STAGES.length - 1, Math.floor(pct / 20));
+      over.innerHTML = `<div class="card proc-card"><div class="row between"><div class="b lg">Procesando el plano</div><span class="mono b">${pct}%</span></div>
+        <div class="bar blue mt-12"><i style="width:${pct}%"></i></div>
+        <ul class="stage-list">${STAGES.map((s, i) => `<li class="${i < st ? 'done' : i === st ? 'cur' : ''}">${i < st ? I('check-circle', 'ic-4') : i === st ? I('loader', 'spin ic-4') : I('circle', 'ic-4')}${s}</li>`).join('')}</ul>
+        <div class="xs muted mt-12">Una detección tarda entre 30 segundos y varios minutos.</div></div>`;
+    };
+    draw();
+    procTimer = setInterval(() => {
+      pct = Math.min(100, pct + 3 + Math.round(Math.random() * 3)); draw();
+      if (pct >= 100) { clearInterval(procTimer); procTimer = null; cur.status = 'ready'; if (cur.id === 'ts-asc') { cur.comps = 31; } toast('El plano quedó listo: ' + (comps.length + 23) + ' componentes detectados.'); renderAll(); }
+    }, 450);
+  }
+
+  /* ---------- BOM del plano ---------- */
+  function renderBom() {
+    const pane = $('#bom-pane');
+    const rows = lines.map(l => ({ base: l.base, spec: l.spec, brand: l.brand, loc: l.cat === 3 ? 'Bornera X1' : l.cat === 4 ? 'Envolvente' : 'Salidas Q1–Q8', qty: l.drawn, flag: l.flag }))
+      .concat(manual.map(m => ({ base: m.mat, spec: m.spec, brand: 'Sin preferencia', loc: 'Marcado a mano', qty: m.qty, man: true })));
+    $('#bom-count').textContent = cur.status === 'ready' || cur.status === 'reviewed' ? rows.length : 0;
+    if (cur.status === 'error' || cur.status === 'processing') {
+      pane.innerHTML = `<section class="card empty"><span class="icon-tile">${I('table')}</span><div class="t">Este plano todavía no tiene materiales</div><div class="d">${cur.status === 'processing' ? 'Sus materiales aparecen acá cuando termine el procesamiento.' : 'Procesalo para detectar sus componentes y armar el BOM.'}</div></section>`;
+      return;
+    }
+    const poles = lines.reduce((s, l) => { const m = /^(\d) polos/.exec(l.spec); return s + (m ? +m[1] * l.drawn : 0); }, 0);
+    const withPoles = lines.filter(l => /^\d polos/.test(l.spec)).length;
+    const din = poles * 18 * 1.3;
+    const gab = lines.find(l => l.cat === 4);
+    const bocas = Math.max(24, Math.ceil(poles * 1.3 / 12) * 12);
+    const used = poles, margin = Math.round(poles * .3), free = Math.max(0, bocas - used - margin);
+    pane.innerHTML = `<section class="card" style="overflow:hidden">
+      <div class="bs-head"><span class="icon-tile sm">${I('box')}</span><div class="grow"><div class="card-t">Resumen del tablero</div><div class="card-d">Estimado con lo que ya se leyó del plano</div></div>
+        <span class="sm muted">Cobertura</span><div class="bar" style="width:90px"><i style="width:100%"></i></div><b class="mono">${withPoles}/${withPoles}</b>
+        <button class="btn btn-ghost btn-sm" data-collapse-bs>Ocultar detalle ${I('chev-d')}</button></div>
+      <div class="bs-stats"><div><div class="muted sm">Polos</div><div class="v">${poles}</div><div class="xs muted">${withPoles} de ${withPoles} unidades con polos${reps > 1 ? ' · ' + poles * reps + ' en la obra (×' + reps + ')' : ''}</div></div>
+        <div><div class="muted sm">Riel DIN</div><div class="v">${din.toLocaleString('es-AR', { maximumFractionDigits: 1 })} mm</div><div class="xs muted">${used + margin} bocas con 30 % de margen</div></div>
+        <div><div class="muted sm">Gabinete</div><div class="v trunc">${gab ? gab.base : 'Gabinete genérico'}</div><div class="xs muted trunc">${gab ? gab.spec + ' · ' + gab.brand : 'Tamaño de referencia, sin precio: ningún proveedor tiene uno que alcance'}</div></div></div>
+      <div class="card-b" id="bs-detail"><div class="grid g2" style="gap:32px">
+        <div><div class="b">Gabinete propuesto</div><div class="lg bb mt-4" style="letter-spacing:-0.02em">${gab ? gab.base + ' ' + gab.gama : 'Gabinete genérico'}</div><div class="sm muted">${gab ? gab.spec : 'Gabinete genérico de chapa para ' + bocas + ' bocas DIN'}</div>
+          <div class="row wrap gap-6 mt-12"><span class="badge outline">${bocas / 12 | 0} × 12 bocas</span><span class="badge outline">${gab ? gab.spec.split(' · ')[0] : '600 × 500 × 150 mm'}</span><span class="badge outline">de sobreponer</span><span class="badge outline">IP65</span></div>
+          <button class="btn btn-outline btn-sm mt-12" data-toast="En la app se abre una vista 3D del gabinete con los aparatos en su riel.">${I('box')}Ver en 3D</button></div>
+        <div><div class="row between"><div class="b">Ocupación</div><div class="sm"><b>${used + margin}</b> de ${bocas} bocas DIN</div></div>
+          <div class="occ mt-12"><i style="width:${used / bocas * 100}%;background:var(--primary)"></i><i style="width:${margin / bocas * 100}%;background:#a9c7ef"></i></div>
+          <div class="row gap-16 sm mt-8"><span><span class="dot info"></span> <b>${used}</b> polos</span><span><span class="dot" style="background:#a9c7ef"></span> <b>${margin}</b> de margen</span><span><span class="dot mute"></span> <b>${free}</b> libres</span></div>
+          <div class="xs muted mt-4">${used} polos × 18 mm = ${(used * 18).toLocaleString('es-AR')} mm, más 30 % de margen</div></div></div></div>
+    </section>
+    <section class="card" style="overflow:hidden">
+      <div class="card-h row"><div class="grow"><div class="card-t">BOM del plano</div><div class="card-d">${rows.length} materiales · cantidades × ${reps} ${reps === 1 ? 'repetición' : 'repeticiones'} en la obra</div></div>
+        <div class="input-ic" style="width:320px">${I('search')}<input class="input sm" style="padding-left:40px" placeholder="Buscar por material o especificación" aria-label="Buscar en el cómputo del plano" data-filter="pb-tbl"></div>
+        <button class="btn btn-outline btn-sm" data-toast="Se descargó el BOM de «${cur.board}» en CSV.">${I('download')}Exportar</button>
+        <button class="btn btn-outline btn-sm" data-href="d-editor-bom.html" title="Editar marcas y especificaciones de este plano en el Editor">${I('pencil')}Editar BOM</button>
+        <button class="btn btn-cta btn-sm" data-href="d-cotizacion.html">${I('calc')}Cotizar este plano</button></div>
+      <div class="card-b" style="padding-top:12px"><table class="tbl" id="pb-tbl"><thead><tr><th data-sort>Material</th><th>Especificación</th><th>Ubicación</th><th class="num" data-sort>Cantidad</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td><div class="b">${r.base}</div><div class="xs muted">${r.brand}</div></td><td>${r.spec}${r.flag ? `<div class="xs" style="color:var(--warning-foreground)">${r.flag}</div>` : ''}${r.man ? '<div class="xs" style="color:var(--primary)">Marcado a mano</div>' : ''}</td><td class="muted">${r.loc}</td><td class="num mono b" data-v="${r.qty * reps}">${r.qty * reps}${reps > 1 ? `<div class="xs muted">${r.qty} × ${reps}</div>` : ''}</td></tr>`).join('')}</tbody></table>
+        <div class="empty" data-empty-for="pb-tbl" hidden style="padding:24px"><div class="b sm">No se encontraron materiales</div></div></div>
+    </section>`;
+  }
+  $('#bom-pane').addEventListener('click', e => { const b = e.target.closest('[data-collapse-bs]'); if (b) { const d = $('#bs-detail'); d.hidden = !d.hidden; b.innerHTML = (d.hidden ? 'Ver detalle ' : 'Ocultar detalle ') + I(d.hidden ? 'chev-d' : 'chev-d'); App.report(); } });
+  $('#reps').addEventListener('input', () => { reps = Math.max(1, +$('#reps').value || 1); renderBom(); });
+  $('#reps').addEventListener('change', () => toast('«' + cur.board + '» se repite ' + reps + (reps === 1 ? ' vez' : ' veces') + ' en la obra. Las cantidades del BOM se multiplican.'));
+
+  /* ---------- Paginador ---------- */
+  function go(d) { idx = (idx + d + plans.length) % plans.length; App.setParam('plano', plans[idx].id); App.setParam('estado', null); selId = null; editing = null; centred = null; setMark(false); clearInterval(procTimer); procTimer = null; vz.r = 0; load(); renderAll(); fitVz(); }
+  $('#pg-prev').addEventListener('click', () => go(-1));
+  $('#pg-next').addEventListener('click', () => go(1));
+  $('#pd-build').addEventListener('click', () => location.href = 'd-armado.html?plano=' + cur.id);
+
+  function renderAll() {
+    $('#pd-name').textContent = cur.file; document.title = cur.file + ' · liard';
+    $('#pg-pos').textContent = (idx + 1) + ' / ' + plans.length;
+    $('#reps').value = reps;
+    vp.querySelectorAll('.proc-over').forEach(o => o.remove());
+    $('#tg-det').disabled = $('#tg-mark').disabled = cur.status !== 'ready' && cur.status !== 'reviewed';
+    renderFlow(); renderNotice(); renderBoxes(); renderSide(); renderReview(); renderBom();
+    if (cur.status === 'processing') startProcessing();
+  }
+  load();
+  renderAll();
+  document.querySelectorAll('span[data-i]').forEach(s => s.outerHTML = I(s.dataset.i));
+  requestAnimationFrame(fitVz);
+  window.addEventListener('resize', fitVz);
+  document.addEventListener('tab', e => { if (e.detail === 'cad') requestAnimationFrame(fitVz); });
+  if (Q('dialogo') === 'marcar') { pendingZone = { x: 1010, y: 420, w: 90, h: 100 }; setTimeout(() => { const r = document.createElement('div'); r.className = 'drawrect'; Object.assign(r.style, { left: '1010px', top: '420px', width: '90px', height: '100px' }); rot.appendChild(r); }, 0); }
+})();
+</script>
+</body>
+</html>

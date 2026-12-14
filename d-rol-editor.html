@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Rol · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .lay { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 20px; align-items: start; }
+  .perm { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+  .perm input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--primary); }
+</style>
+</head>
+<body data-role="engineer" data-active="equipo">
+<div id="page" class="page medium">
+  <div><button class="back" data-href="d-equipo.html?seccion=roles"><span data-i="arrow-l"></span>Volver a roles</button></div>
+  <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0" id="h"></h1><p class="muted" style="margin:4px 0 0">Elegí qué puede hacer quien lo tenga. Qué proyectos ve se decide aparte, en Accesos.</p></div>
+  <form class="lay" data-validate id="f">
+    <div class="col" style="gap:20px">
+      <section class="card pad col" style="gap:12px">
+        <label class="field">Nombre<input class="input" name="n" required minlength="3" placeholder="Ej: Jefe de obra, Comprador"></label>
+        <label class="field">Descripción<input class="input" name="d" placeholder="Para qué sirve, en una línea"></label>
+        <label class="field" id="from-f">Partir de<select class="select" id="from"><option value="">En blanco</option><option value="Miembro">Miembro</option><option value="Compras">Compras</option><option value="Administrador">Administrador</option></select></label>
+      </section>
+      <section class="card pad"><div class="row between"><b>Permisos</b><div class="row"><button type="button" class="btn btn-ghost btn-sm" id="all">Marcar todos</button><button type="button" class="btn btn-ghost btn-sm" id="none">Quitar todos</button></div></div><div id="perms"></div></section>
+    </div>
+    <aside class="card pad" style="position:sticky;top:24px"><b>Así queda</b><div class="b lg mt-8" id="pv-n">Rol sin nombre</div><div class="sm muted" id="pv-c"></div><div id="pv-l" class="col gap-4 mt-16 sm"></div>
+      <div class="col gap-8 mt-24"><button class="btn btn-primary btn-block" id="sb">Crear rol</button><button type="button" class="btn btn-danger-o btn-block" id="del" hidden data-toast="Solo se puede borrar un rol sin miembros ni invitaciones pendientes.">Borrar</button></div></aside>
+  </form>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$ } = App;
+  const P = [['Proyectos y planos', [['Ver todos los proyectos', ''], ['Crear proyectos', 'Proyectos nuevos de la organización.'], ['Borrar proyectos', ''], ['Subir planos y la tabla de referencia', ''], ['Procesar planos', 'Lanza la detección con IA: es lo que consume el tope mensual.'], ['Corregir planos y editar el BOM', 'Incluye recortar tableros y borrar planos.'], ['Exportar el BOM', 'Descargar la lista de materiales.']]], ['Compras', [['Cotizar', ''], ['Enviar órdenes de compra', 'Confirmar la cotización y mandarles el pedido a los proveedores.']]], ['Equipo', [['Invitar gente', 'Mandar invitaciones y crear cuentas.'], ['Gestionar miembros', 'Cambiar el rol y quitar a quien tiene menos permisos que él.'], ['Decidir quién ve cada proyecto', 'Los accesos por proyecto y por miembro.']]], ['Organización', [['Ver métricas de todo el equipo', 'Gasto de IA y actividad de cada miembro. Sin esto ve solo lo suyo.'], ['Cambiar el plan y el tope de IA', 'La suscripción y el límite de gasto mensual.'], ['Editar los ajustes', 'Nombre y valores por defecto.']]]];
+  const PRE = { Miembro: [0, 1, 3, 4, 5, 6], Compras: [6, 7, 8], Administrador: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14] };
+  let k = 0;
+  $('#perms').innerHTML = P.map(([g, ps]) => `<div class="xs up muted b mt-16">${g}</div>` + ps.map(([t, h]) => `<label class="perm"><input type="checkbox" data-p="${k++}"><span><b class="sm">${t}</b>${h ? `<br><span class="xs muted">${h}</span>` : ''}</span></label>`).join('')).join('');
+  const all = P.flatMap(p => p[1].map(x => x[0]));
+  const set = idx => $$('[data-p]').forEach(c => c.checked = idx.includes(+c.dataset.p));
+  const pv = () => { const on = $$('[data-p]').filter(c => c.checked).map(c => all[+c.dataset.p]); $('#pv-n').textContent = $('#f').n.value || 'Rol sin nombre'; $('#pv-c').textContent = on.length === all.length ? 'Todos los permisos' : on.length + ' de ' + all.length + ' permisos'; $('#pv-l').innerHTML = on.map(t => `<span>${I('check')} ${t}</span>`).join('') || '<span class="muted">Sin permisos: solo ve los proyectos que le asignen.</span>'; App.report(); };
+  const edit = Q('modo') === 'editar'; const rn = Q('rol') || 'Compras';
+  $('#h').textContent = edit ? 'Rol: ' + rn : 'Nuevo rol';
+  if (edit) { $('#f').n.value = rn; $('#f').d.value = rn === 'Compras' ? 'Cotiza y manda los pedidos a proveedores.' : 'Trabaja los planos y el BOM.'; set(PRE[rn] || []); $('#from-f').hidden = true; $('#sb').textContent = 'Guardar cambios'; $('#del').hidden = false; }
+  $('#from').addEventListener('change', e => { set(PRE[e.target.value] || []); pv(); });
+  $('#all').onclick = () => { set(all.map((_, i) => i)); pv(); }; $('#none').onclick = () => { set([]); pv(); };
+  document.addEventListener('change', e => { if (e.target.matches('[data-p]')) pv(); });
+  $('#f').n.addEventListener('input', pv);
+  $('#f').addEventListener('valid', () => { toast(edit ? 'Guardaste los cambios del rol.' : 'Creaste el rol. Ya lo podés asignar.'); setTimeout(() => location.href = 'd-equipo.html?seccion=roles', 900); });
+  pv(); App.icons();
+})();
+</script>
+</body>
+</html>

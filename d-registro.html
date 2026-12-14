@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Crear cuenta · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* ---- Armazón de las pantallas de sesión (AuthShell) ---- */
+  #page.page { max-width: none; padding: 0; gap: 0; display: block; }
+  .ah { max-width: 1440px; margin: 0 auto; height: 82px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; }
+  .lk { display: inline-flex; align-items: flex-end; gap: 6px; color: var(--landing-paper); cursor: pointer; }
+  .lk .m svg { height: 34px; width: auto; display: block; }
+  .lk .w svg { height: 25px; width: auto; display: block; }
+  .back-home { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 999px; color: var(--muted-foreground); font-weight: 500; font-size: .889rem; cursor: pointer; }
+  .back-home:hover { background: var(--primary-10); color: var(--foreground); }
+  .amain { max-width: 1440px; margin: 0 auto; padding: 24px 36px 80px; min-height: calc(100vh - 82px); display: grid; align-items: center; justify-items: center; }
+  .amain.split { grid-template-columns: 1.1fr .9fr; gap: 64px; justify-items: stretch; }
+  .acard { width: 100%; max-width: 520px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 28px; padding: 40px; box-shadow: 0 30px 80px -40px rgb(0 60 130 / .45); justify-self: center; }
+  .amain.split .acard { justify-self: end; }
+  .acard.wide { max-width: 880px; }
+  .acard h1 { font-size: 1.889rem; font-weight: 640; letter-spacing: -.045em; line-height: 1.15; }
+  .acard .desc { color: var(--muted-foreground); font-size: 1rem; margin-top: 6px; line-height: 1.55; }
+  .acard .body { margin-top: 28px; display: flex; flex-direction: column; gap: 20px; }
+  .acard .input { height: 52px; border-radius: 14px; }
+  .acard .field > label { font-size: .889rem; }
+  .acard .field .row.between > label { font-weight: 500; font-size: .889rem; }
+  .pwt { cursor: pointer; }
+  .btn-go { height: 52px; width: 100%; font-size: .889rem; font-weight: 600; }
+  .btn-go[disabled] { opacity: .5; }
+  .alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; font-size: .833rem; border: 1px solid; }
+  .alert .ic { width: 18px; height: 18px; margin-top: 1px; flex: none; }
+  .alert.err { background: rgba(212,24,61,.05); border-color: rgba(212,24,61,.3); color: var(--destructive); }
+  .alert.ok { background: rgba(0,153,107,.06); border-color: rgba(0,153,107,.3); color: var(--success-foreground); }
+  .alert .t { font-weight: 600; }
+  .alert .d { color: var(--muted-foreground); margin-top: 2px; }
+  .alert.err .d { color: #9b1030; }
+  .foot-link { text-align: center; font-size: .889rem; color: var(--muted-foreground); }
+  .or { font-size: .778rem; }
+  .btn-google[disabled] { opacity: .5; pointer-events: none; }
+  /* Panel del plano (AuthAside) */
+  .aside h2 { font-size: 3.6rem; line-height: 1; font-weight: 640; letter-spacing: -.045em; max-width: 14ch; }
+  .aside .alead { padding-top: 24px; font-size: 1.111rem; line-height: 1.65; color: var(--landing-paper-muted); max-width: 500px; }
+  .aside figure { position: relative; margin: 48px 0 0; height: 420px; }
+  .aside .blueprint { position: absolute; left: 0; top: 0; width: 712px; height: 400px; padding: 40px 0 0 80px; }
+  .aside .blueprint svg { width: 300px; height: auto; color: var(--primary); }
+  .bom-leg { position: absolute; left: 388px; top: 110px; width: 298px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 22px; padding: 20px 22px; box-shadow: var(--landing-shadow); }
+  .bom-leg ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  .bom-leg li { display: grid; grid-template-columns: 44px 1fr auto; padding: 10px 0; border-top: 1px solid var(--landing-wire); font-size: .889rem; }
+  .bom-leg li span:first-child { font-family: var(--mono); color: var(--primary); font-size: .778rem; }
+
+  .terms-box { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--landing-wire); border-radius: 16px; background: var(--landing-volt-soft); font-size: .833rem; line-height: 1.5; }
+  .terms-box input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); flex: none; cursor: pointer; }
+  .terms-box.on { border-color: rgba(0,88,190,.35); }
+  #terminos .dialog { max-width: 760px; }
+  .tscroll { max-height: 52vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; font-size: .833rem; line-height: 1.65; }
+  .tscroll h3 { font-size: .944rem; font-weight: 640; margin: 20px 0 6px; scroll-margin-top: 8px; }
+  .tscroll p + p { margin-top: 8px; }
+  .tscroll ul { padding-left: 18px; margin: 6px 0 0; }
+  .tindex { list-style: none; padding: 0; margin: 10px 0 0; columns: 2; column-gap: 24px; }
+  .tindex li { padding: 2px 0; }
+  .tindex a { cursor: pointer; }
+  .tfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px 20px; }
+  .tfoot .hint { font-size: .778rem; color: var(--muted-foreground); }
+</style>
+</head>
+<body data-role="public" class="pub">
+<div id="page" class="page">
+  <main class="amain split" id="contenido">
+    <div id="aside"></div>
+    <section class="acard">
+      <h1>Crear cuenta</h1>
+      <p class="desc">Empezá a convertir planos en listas de materiales.</p>
+      <div class="body" id="body"></div>
+    </section>
+  </main>
+  <div class="modal" id="terminos" role="dialog" aria-modal="true" aria-labelledby="t-title">
+    <div class="dialog">
+      <button type="button" class="x" data-terms-close aria-label="Cerrar">__X__</button>
+      <div class="dialog-h"><h2 id="t-title">Términos y condiciones</h2><p>Versión 2026-11-11 · Vigente desde el 11 de noviembre de 2026</p></div>
+      <div class="dialog-b"><div class="tscroll" id="tscroll" tabindex="0" aria-label="Texto de los términos y condiciones"></div></div>
+      <div class="tfoot">
+        <div class="col gap-4"><a class="link sm" data-href="d-legal.html?doc=terminos" target="_blank">Abrir en otra pestaña</a><span class="hint" id="t-hint">Seguí leyendo para poder aceptar.</span></div>
+        <div class="row gap-8"><button type="button" class="btn btn-outline" data-terms-close>Ahora no</button><button type="button" class="btn btn-cta" id="t-accept" disabled>Aceptar</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  /* ===== Armazón de sesión (mismo bloque en todas las pantallas de sesión) ===== */
+  const LOCKUP = '<span class="lk"><span class="m">' + App.MARK + '</span><span class="w">' + App.WORD + '</span></span>';
+  document.getElementById('page').insertAdjacentHTML('afterbegin', '<header class="ah"><a data-href="d-inicio.html" aria-label="liard, ir al inicio">' + LOCKUP + '</a><a class="back-home" data-href="d-inicio.html">' + I('arrow-l', 'ic-4') + 'Volver al inicio</a></header>');
+  function aside(title, lead) {
+    const svg = '<svg viewBox="0 0 300 260" fill="none" stroke="currentColor" stroke-width="2" font-family="JetBrains Mono, monospace" font-size="11"><g stroke-width="1.6">' +
+      '<path d="M120 10 V40"/><path d="M114 22 L126 16 M114 28 L126 22"/><text x="134" y="24" fill="currentColor" stroke="none" opacity=".8">3~ 380 V</text>' +
+      '<path d="M120 40 V52 L130 70 M120 74 V100"/><text x="134" y="66" fill="currentColor" stroke="none" opacity=".8">Q1</text>' +
+      '<path d="M30 100 H210" stroke-width="2.4"/>' +
+      [[30, 'Q2', 'M1'], [120, 'Q3', 'E1'], [210, 'Q4', 'X1']].map(([x, q, d]) => '<path d="M' + x + ' 100 V124 L' + (x + 10) + ' 142 M' + x + ' 146 V180"/><text x="' + (x + 14) + '" y="138" fill="currentColor" stroke="none" opacity=".8">' + q + '</text>' +
+        (d === 'M1' ? '<circle cx="' + x + '" cy="194" r="14"/><text x="' + (x - 5) + '" y="198" fill="currentColor" stroke="none" font-weight="700">M</text>' : d === 'E1' ? '<circle cx="' + x + '" cy="194" r="14"/><path d="M' + (x - 10) + ' 184 L' + (x + 10) + ' 204 M' + (x + 10) + ' 184 L' + (x - 10) + ' 204"/>' : '<path d="M' + (x - 14) + ' 204 A14 14 0 0 1 ' + (x + 14) + ' 204 Z M' + x + ' 180 V190"/>') +
+        '<text x="' + (x - 8) + '" y="232" fill="currentColor" stroke="none" opacity=".7">' + d + '</text>').join('') + '</g></svg>';
+    const rows = [['Q1', 'Interruptor 3P 25 A', 1], ['Q2', 'Interruptor 1P 10 A', 3], ['M1', 'Motor trifásico 1,5 kW', 1], ['E1', 'Luminaria LED 36 W', 1], ['X1', 'Tomacorriente 2P+T', 1]];
+    return '<div class="aside"><h2>' + title + '</h2><p class="alead">' + lead + '</p><figure aria-hidden="true"><div class="blueprint">' + svg + '</div>' +
+      '<div class="bom-leg"><p class="b">Lista de materiales</p><ul>' + rows.map(r => '<li><span>' + r[0] + '</span><span>' + r[1] + '</span><span class="muted">' + r[2] + '</span></li>').join('') + '</ul><p class="xs muted mt-8">7 componentes contados</p></div></figure></div>';
+  }
+  function alertBox(kind, title, desc, icon) { return '<div class="alert ' + kind + '" role="' + (kind === 'err' ? 'alert' : 'status') + '">' + I(icon || (kind === 'err' ? 'alert' : 'check-circle')) + '<div><div class="t">' + title + '</div>' + (desc ? '<div class="d">' + desc + '</div>' : '') + '</div></div>'; }
+  function pwField(id, label, extra) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><div class="input-ic">' + I('lock') + '<input class="input" id="' + id + '" type="password" placeholder="••••••••" autocomplete="new-password"' + (extra || '') + '><button type="button" class="trail pwt" aria-label="Mostrar la contraseña">' + I('eye', 'ic-4') + '</button></div><span class="err-msg"></span></div>';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.pwt'); if (!b) return;
+    const inp = b.parentElement.querySelector('input'); const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password'; b.innerHTML = I(show ? 'eye-off' : 'eye', 'ic-4'); b.setAttribute('aria-label', show ? 'Ocultar la contraseña' : 'Mostrar la contraseña');
+  });
+  function setErr(input, msg) { const f = input.closest('.field'); f.classList.toggle('invalid', !!msg); const m = f.querySelector('.err-msg'); if (m) m.textContent = msg || ''; }
+  const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+  function pwRulesHtml() { return '<div class="pw-rules" data-pw-rules><span data-rule="len">8 caracteres</span><span data-rule="upper">Una mayúscula</span><span data-rule="num">Un número</span></div>'; }
+
+  document.getElementById('aside').innerHTML = aside('Tu plano, ya contado.', 'Subís el plano, en DXF, DWG o PDF, y liard lo recorre, cuenta los símbolos y arma la lista para cotizar. Todo queda a tu revisión.');
+  document.querySelector('[data-terms-close].x').innerHTML = I('x', 'ic-4');
+  const body = document.getElementById('body');
+  const estado = Q('estado');
+  let accepted = false;
+
+  if (estado === 'cerrado') {
+    body.innerHTML = alertBox('err', 'No se pueden crear cuentas nuevas', 'En este servidor no se pueden crear cuentas nuevas. Entrá con una cuenta que ya exista o pedile una al equipo. Si te invitaron a un equipo, abrí el enlace de la invitación.', 'ban') +
+      '<a class="btn btn-cta btn-go" data-href="d-login.html">Iniciar sesión</a><p class="foot-link">¿Te llegó una invitación? <a class="link" data-href="d-invitacion.html">Abrila acá</a></p>';
+    App.report(); return;
+  }
+
+  body.innerHTML =
+    (estado === 'google-no-disponible' ? alertBox('err', 'El ingreso con Google no está disponible', 'Este servidor no tiene Google configurado. Entrá con tu correo y contraseña.') : '') +
+    '<div class="terms-box" id="tbox"><input type="checkbox" id="tcheck" aria-label="Acepto los términos y condiciones y la política de privacidad"><span>Leí y acepto los <a class="link" data-open-terms>términos y condiciones</a> y la <a class="link" data-href="d-legal.html?doc=privacidad">política de privacidad</a>, incluido que los planos que suba y las correcciones que haga se usen para entrenar el modelo de detección.</span></div>' +
+    '<div class="col gap-16"><button type="button" class="btn-google" id="google" disabled>' + I('google', 'ic-5') + 'Continuar con Google</button><div class="or" aria-hidden="true">o con tu correo</div></div>' +
+    '<form class="col gap-16" id="f" novalidate>' +
+    '<div class="field"><label for="name">Nombre y apellido</label><div class="input-ic">' + I('user') + '<input class="input" id="name" placeholder="Ana Pereyra" autocomplete="name"></div><span class="err-msg"></span></div>' +
+    '<div class="field"><label for="email">Correo</label><div class="input-ic">' + I('mail') + '<input class="input" id="email" type="email" placeholder="ana@empresa.com" autocomplete="email" value="' + (Q('email') || '') + '"></div><span class="err-msg"></span></div>' +
+    '<div class="col gap-8">' + pwField('pw', 'Contraseña', ' data-pw') + pwRulesHtml() + '</div>' +
+    pwField('pw2', 'Repetir contraseña') +
+    '<button class="btn btn-cta btn-go" id="go" disabled>Crear cuenta</button>' +
+    '<p class="foot-link">¿Ya tenés cuenta? <a class="link" data-href="d-login.html">Ingresá</a></p></form>';
+
+  const $ = id => document.getElementById(id);
+  const name = $('name'), email = $('email'), pw = $('pw'), pw2 = $('pw2'), go = $('go'), tcheck = $('tcheck'), google = $('google');
+  const pwOk = v => v.length >= 8 && /[A-ZÁÉÍÓÚÑ]/.test(v) && /\d/.test(v);
+  function sync() {
+    go.disabled = !accepted || !name.value.trim() || !email.value.trim() || !pw.value || !pw2.value;
+    google.disabled = !accepted;
+    tcheck.checked = accepted; $('tbox').classList.toggle('on', accepted);
+  }
+  [name, email, pw, pw2].forEach(i => i.addEventListener('input', () => { sync(); i.closest('.field').classList.remove('invalid'); }));
+  pw2.addEventListener('blur', () => { if (pw2.value) setErr(pw2, pw2.value === pw.value ? null : 'Las contraseñas no coinciden.'); });
+  email.addEventListener('blur', () => { if (email.value) setErr(email, isEmail(email.value) ? null : 'Ingresá un correo válido.'); });
+
+  // Términos: marcar abre el diálogo, desmarcar es directo.
+  tcheck.addEventListener('click', e => { if (!accepted) { e.preventDefault(); openTerms(); } else { accepted = false; sync(); } });
+  document.addEventListener('click', e => { if (e.target.closest('[data-open-terms]')) { e.preventDefault(); openTerms(); } if (e.target.closest('[data-terms-close]')) App.close('terminos'); });
+  google.addEventListener('click', () => { toast('En la app, se abre la pantalla de Google y volvés con la cuenta creada.'); setTimeout(() => { location.href = 'd-rol.html'; }, 1100); });
+
+  document.getElementById('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const errs = [[name, name.value.trim() ? null : 'Ingresá tu nombre.'], [email, isEmail(email.value) ? null : 'Ingresá un correo válido.'],
+      [pw, pwOk(pw.value) ? null : 'La contraseña tiene que cumplir las tres reglas.'], [pw2, pw2.value === pw.value ? null : 'Las contraseñas no coinciden.']];
+    errs.forEach(([i, m]) => setErr(i, m));
+    if (errs.some(x => x[1]) || !accepted) return;
+    go.disabled = true; go.innerHTML = I('loader', 'spin') + 'Creando cuenta';
+    setTimeout(() => { location.href = 'd-rol.html'; }, 800);
+  });
+
+  // ---- Diálogo de términos ----
+  const SECS = [['servicio', '1. Objeto y aceptación', ['Estos Términos regulan el acceso y el uso de liard, una plataforma que convierte planos eléctricos en una lista de materiales, la compara con los catálogos de los proveedores y envía las solicitudes de cotización. El Servicio lo presta el equipo que desarrolla liard, que todavía no está constituido como empresa.']],
+    ['definiciones', '2. Definiciones', ['«Usuario» es quien crea una cuenta, como ingeniero o como proveedor. «Workspace» es el espacio de una organización. «Contenido» son los planos, listas, cotizaciones y catálogos. «Modelo» es el modelo de detección de componentes.']],
+    ['capacidad', '3. Capacidad', ['Pueden usar el Servicio las personas con capacidad legal para contratar.']],
+    ['cuentas', '4. Registro y cuenta', ['La Cuenta es personal e intransferible y opera como ingeniero o como proveedor.']],
+    ['uso', '5. Uso permitido y conductas prohibidas', ['No está permitido cargar contenido sin derechos, usar el Servicio con fines ilícitos ni intentar acceder a datos de otro Workspace.']],
+    ['contenido', '6. Contenido del Usuario', ['El Contenido es del Usuario o de su organización. liard recibe una licencia no exclusiva para guardarlo, procesarlo y mostrarlo a quien el Usuario elija.']],
+    ['entrenamiento', '7. Uso del Contenido para entrenar el Modelo', ['Al crear la Cuenta, el Usuario autoriza a usar sus planos y sus correcciones para mejorar la detección: los planos cargados, los símbolos detectados en ellos y lo que marca, descarta o confirma al revisar.', 'Solo para entrenar, evaluar y mejorar el Modelo. liard no vende ni publica los planos, y el Modelo no genera ni reproduce planos.']],
+    ['datos', '8. Datos personales', ['El tratamiento de los datos se rige por la Política de Privacidad y la Ley 25.326.']],
+    ['ia', '9. Inteligencia artificial y revisión profesional', ['La detección y la lectura de catálogos usan IA: son una ayuda, no un cálculo certificado. La lista la revisa un profesional antes de comprar.']],
+    ['proveedores', '10. Relación entre ingenieros y proveedores', ['liard pone en contacto a las partes; la compra se concreta entre ellas, fuera del Servicio.']],
+    ['precios', '11. Planes, precios, arrepentimiento y baja', ['A la fecha el Servicio no tiene costo y los precios publicados son ilustrativos. Hay 10 días corridos para arrepentirse y la baja del plan se hace en un paso.']],
+    ['propiedad', '12. Propiedad intelectual', ['El Servicio, su código, su diseño, el Modelo y la marca son de liard.']],
+    ['disponibilidad', '13. Disponibilidad y modificaciones del Servicio', ['Puede haber cortes o mantenimiento. Un proyecto eliminado se restaura durante 30 días.']],
+    ['baja', '14. Suspensión y baja de la cuenta', ['El Usuario puede dar de baja su Cuenta desde la pantalla de su cuenta.']],
+    ['garantias', '15. Garantías y limitación de responsabilidad', ['Nada limita los derechos del consumidor.']],
+    ['modificaciones', '16. Modificaciones de los Términos', ['Los cambios relevantes se avisan antes de regir.']],
+    ['generales', '17. Disposiciones generales', ['Las notificaciones van al correo de la Cuenta o se muestran en el Servicio.']],
+    ['ley', '18. Ley aplicable, jurisdicción y contacto', ['Rigen las leyes de la República Argentina. Consultas: nuestro correo de contacto (todavía a definir).']]];
+  const ts = $('tscroll');
+  ts.innerHTML = '<p>Las condiciones que regulan el acceso y el uso de liard: el alcance del servicio, los derechos sobre el contenido y las obligaciones de cada parte.</p>' +
+    '<p class="b mt-16">Índice</p><ol class="tindex">' + SECS.map(s => '<li><a class="link" data-tsec="' + s[0] + '">' + s[1] + '</a></li>').join('') + '</ol>' +
+    SECS.map(s => '<h3 id="t-' + s[0] + '">' + s[1] + '</h3>' + s[2].map(p => '<p>' + p + '</p>').join('')).join('');
+  ts.addEventListener('click', e => { const a = e.target.closest('[data-tsec]'); if (a) { const h = $('t-' + a.dataset.tsec); ts.scrollTo({ top: h.offsetTop - ts.offsetTop - 8, behavior: 'smooth' }); } });
+  let canAccept = false;
+  function check() {
+    if (canAccept) return;
+    const sec7 = $('t-entrenamiento');
+    if (sec7.getBoundingClientRect().top <= ts.getBoundingClientRect().bottom) { canAccept = true; $('t-accept').disabled = false; $('t-hint').textContent = ''; }
+  }
+  ts.addEventListener('scroll', check);
+  $('t-accept').addEventListener('click', () => { accepted = true; sync(); App.close('terminos'); });
+  function openTerms() { App.open('terminos'); setTimeout(check, 40); }
+  if (Q('dialogo') === 'terminos') setTimeout(check, 60);
+  sync();
+  App.report();
+})();
+</script>
+</body>
+</html>

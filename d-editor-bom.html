@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Editor del BOM · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .ed { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+  .boards .mi { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; cursor: pointer; font-size: .833rem; }
+  .boards .mi:hover { background: var(--muted); }
+  .boards .mi.on { background: var(--landing-volt-soft); color: var(--primary); font-weight: 600; }
+  .tbl td .stepper-num { height: 34px; }
+  .tbl td .stepper-num button { width: 32px; height: 32px; }
+  .tbl td .stepper-num input { width: 44px; }
+  tr.changed td { background: var(--warning-surface); }
+  tr.added td { background: var(--success-surface); }
+  .unsaved { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 999px; background: var(--foreground); color: #fff; box-shadow: var(--shadow-float); margin-right: 84px; }
+  .unsaved .btn-outline { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page">
+  <div class="row between">
+    <div class="col gap-8">
+      <div><button class="back" data-href="d-plano.html"><span data-i="arrow-l"></span>Volver al plano</button></div>
+      <div class="row"><h1 class="headline" style="font-size:1.5rem">Editor del BOM</h1><span class="badge info lg">TS-Piso-Tipo.dxf · Edificio Central Torre A</span></div>
+      <p class="muted sm" style="margin:0">Corregí cantidades, sumá lo que el plano no dibuja y quitá lo que sobra. Lo detectado queda guardado: podés volver a la cantidad original cuando quieras.</p>
+    </div>
+    <div class="row">
+      <button class="btn btn-outline btn-icon" id="undo" aria-label="Deshacer" disabled><span data-i="undo"></span></button>
+      <button class="btn btn-outline btn-icon" id="redo" aria-label="Rehacer" disabled><span data-i="redo"></span></button>
+      <button class="btn btn-outline" data-menu="m-exp"><span data-i="download"></span>Exportar<span data-i="chev-d"></span></button>
+    </div>
+  </div>
+  <div class="menu" id="m-exp" data-align="end"><div class="mi" data-toast="Se descargó TS-Piso-Tipo-BOM.xlsx (ejemplo).">Excel (.xlsx)</div><div class="mi" data-toast="Se descargó TS-Piso-Tipo-BOM.csv (ejemplo).">CSV</div></div>
+
+  <section class="card" id="empty" hidden><div class="empty"><span class="icon-tile"><span data-i="list"></span></span><div class="t">El BOM está vacío</div><div class="d">Procesá los planos del proyecto para computar sus componentes antes de editar el BOM.</div><button class="btn btn-primary mt-8" data-href="d-proyecto.html">Ir al proyecto</button></div></section>
+
+  <div class="ed" id="ed">
+    <aside class="card pad boards">
+      <div class="row between"><b>Tableros del plano</b><span class="count">4</span></div>
+      <div class="input-ic mt-8"><span data-i="search"></span><input class="input search" placeholder="Buscar tablero" aria-label="Buscar tablero" data-filter="blist"></div>
+      <div id="blist" class="col gap-4 mt-8"></div>
+      <div class="note info mt-16"><span data-i="info"></span><span>El plano se repite <b>12 veces</b> en el proyecto: cada cambio se multiplica en el BOM del proyecto.</span></div>
+    </aside>
+    <section class="card">
+      <div class="row" style="padding:14px 18px">
+        <div class="input-ic grow"><span data-i="search"></span><input class="input search" id="q" placeholder="Buscar componente, especificación o marca" aria-label="Buscar en el BOM"></div>
+        <button class="btn btn-outline" data-open="agregar"><span data-i="plus"></span>Agregar línea</button>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="t">
+        <thead><tr><th data-sort>Componente</th><th>Especificación</th><th data-sort>Marca</th><th class="num">Detectado</th><th class="num">Cantidad</th><th></th></tr></thead>
+        <tbody></tbody></table></div>
+      <div class="row between" style="padding:14px 18px"><span class="sm muted" id="sum"></span><button class="btn btn-primary btn-sm" data-href="d-armado.html">Seguir con el armado <span data-i="arrow-r"></span></button></div>
+    </section>
+  </div>
+  <div class="unsaved" id="unsaved" hidden><span data-i="alert"></span><span class="grow">Tenés cambios sin guardar</span><button class="btn btn-outline btn-sm" id="discard">Descartar</button><button class="btn btn-cta btn-sm" id="save">Guardar cambios</button></div>
+</div>
+
+<div class="modal" id="agregar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Agregar línea</h2><p>Para lo que el plano no dibuja: borneras de reserva, rieles, cablecanal.</p></div>
+  <form data-validate id="f-add">
+  <div class="dialog-b">
+    <label class="field">Componente del catálogo base<select class="select" name="base" required><option value="">Elegí un componente</option><option>Bornera de paso</option><option>Riel DIN</option><option>Cablecanal ranurado</option><option>Interruptor termomagnético</option><option>Contactor</option></select></label>
+    <label class="field">Especificación<input class="input" name="spec" required minlength="3" placeholder="Ej.: 4 mm² · gris"></label>
+    <div class="g2 grid"><label class="field">Cantidad<input class="input" type="number" name="qty" required min="1" max="9999" value="1"></label><label class="field">Marca<select class="select" name="brand"><option>Cualquier marca</option><option>Schneider</option><option>ABB</option><option>Zoloda</option></select></label></div>
+  </div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary">Agregar</button></div>
+  </form>
+</div></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, esc } = App;
+  if (Q('estado') === 'vacio') { $('#empty').hidden = false; $('#ed').hidden = true; App.icons(); return; }
+  const boards = ['TS-P1 · Tablero seccional piso', 'TS-P1-ILU · Iluminación', 'TS-P1-TOM · Tomas', 'TS-P1-AA · Aire acondicionado'];
+  $('#blist').innerHTML = boards.map((b, i) => `<div class="mi ${i === 0 ? 'on' : ''}" data-row data-b="${i}">${I('grid')}<span class="trunc">${b}</span></div>`).join('');
+  let rows = L.bom.slice(0, 11).map(l => ({ id: l.id, base: l.base, spec: l.spec, brand: l.brand, det: Math.max(1, Math.round(l.qty / 3)), qty: Math.max(1, Math.round(l.qty / 3)) }));
+  const saved = JSON.stringify(rows); let hist = [], fut = [];
+  const push = () => { hist.push(JSON.stringify(rows)); fut = []; };
+  function render() {
+    const q = $('#q').value.toLowerCase();
+    $('#t tbody').innerHTML = rows.filter(r => !q || (r.base + r.spec + r.brand).toLowerCase().includes(q)).map(r => `<tr class="${r.det == null ? 'added' : r.qty !== r.det ? 'changed' : ''}" data-id="${r.id}">
+      <td class="b">${esc(r.base)}${r.det == null ? ' <span class="badge ok">Manual</span>' : ''}</td><td class="sm muted">${esc(r.spec)}</td><td>${esc(r.brand)}</td>
+      <td class="num mono">${r.det == null ? '—' : r.det}</td>
+      <td class="num"><span class="stepper-num"><button type="button" data-step="-1" aria-label="Restar uno">${I('minus')}</button><input aria-label="Cantidad" type="number" min="0" value="${r.qty}"><button type="button" data-step="1" aria-label="Sumar uno">${I('plus')}</button></span></td>
+      <td class="right nowrap">${r.det != null && r.qty !== r.det ? `<button class="btn btn-ghost btn-icon btn-sm" data-restore aria-label="Restaurar cantidad detectada" title="Volver a ${r.det}">${I('rotate')}</button>` : ''}<button class="btn btn-ghost btn-icon btn-sm" data-del aria-label="Quitar línea">${I('trash')}</button></td></tr>`).join('') ||
+      '<tr><td colspan="6"><div class="empty"><div class="t">Sin resultados</div><div class="d">Ninguna línea coincide con la búsqueda.</div></div></td></tr>';
+    const ch = rows.filter(r => r.det == null || r.qty !== r.det).length;
+    $('#sum').textContent = `${rows.length} líneas · ${rows.reduce((a, r) => a + r.qty, 0)} unidades · ${ch} con cambios`;
+    $('#unsaved').hidden = JSON.stringify(rows) === saved && !Q('cambios');
+    $('#undo').disabled = !hist.length; $('#redo').disabled = !fut.length;
+    App.report();
+  }
+  const row = el => rows.find(r => String(r.id) === el.closest('tr').dataset.id);
+  $('#t').addEventListener('input', e => { if (e.target.matches('input')) { push(); row(e.target).qty = Math.max(0, +e.target.value || 0); render(); } });
+  $('#t').addEventListener('click', e => {
+    if (e.target.closest('[data-restore]')) { push(); const r = row(e.target); r.qty = r.det; render(); }
+    if (e.target.closest('[data-del]')) { push(); const r = row(e.target); rows = rows.filter(x => x !== r); render(); toast('Quitaste «' + r.base + '». Podés deshacerlo.'); }
+  });
+  $('#q').addEventListener('input', render);
+  $('#undo').onclick = () => { fut.push(JSON.stringify(rows)); rows = JSON.parse(hist.pop()); render(); };
+  $('#redo').onclick = () => { hist.push(JSON.stringify(rows)); rows = JSON.parse(fut.pop()); render(); };
+  $('#discard').onclick = () => { rows = JSON.parse(saved); hist = []; fut = []; render(); };
+  $('#save').onclick = () => { toast('Guardaste el BOM del plano. El BOM del proyecto se actualizó.'); $('#unsaved').hidden = true; };
+  $('#blist').addEventListener('click', e => { const m = e.target.closest('[data-b]'); if (!m) return; $$('#blist .mi').forEach(x => x.classList.toggle('on', x === m)); toast('Mostrando ' + boards[m.dataset.b] + '.'); });
+  $('#f-add').addEventListener('valid', e => { const f = e.target; push(); rows.push({ id: 'n' + Date.now(), base: f.base.value, spec: f.spec.value, brand: f.brand.value, det: null, qty: +f.qty.value }); App.close('agregar'); f.reset(); render(); toast('Agregaste la línea.'); });
+  render(); App.icons();
+})();
+</script>
+</body>
+</html>

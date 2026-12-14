@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Elegí tu rol · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* ---- Armazón de las pantallas de sesión (AuthShell) ---- */
+  #page.page { max-width: none; padding: 0; gap: 0; display: block; }
+  .ah { max-width: 1440px; margin: 0 auto; height: 82px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; }
+  .lk { display: inline-flex; align-items: flex-end; gap: 6px; color: var(--landing-paper); cursor: pointer; }
+  .lk .m svg { height: 34px; width: auto; display: block; }
+  .lk .w svg { height: 25px; width: auto; display: block; }
+  .back-home { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 999px; color: var(--muted-foreground); font-weight: 500; font-size: .889rem; cursor: pointer; }
+  .back-home:hover { background: var(--primary-10); color: var(--foreground); }
+  .amain { max-width: 1440px; margin: 0 auto; padding: 24px 36px 80px; min-height: calc(100vh - 82px); display: grid; align-items: center; justify-items: center; }
+  .amain.split { grid-template-columns: 1.1fr .9fr; gap: 64px; justify-items: stretch; }
+  .acard { width: 100%; max-width: 520px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 28px; padding: 40px; box-shadow: 0 30px 80px -40px rgb(0 60 130 / .45); justify-self: center; }
+  .amain.split .acard { justify-self: end; }
+  .acard.wide { max-width: 880px; }
+  .acard h1 { font-size: 1.889rem; font-weight: 640; letter-spacing: -.045em; line-height: 1.15; }
+  .acard .desc { color: var(--muted-foreground); font-size: 1rem; margin-top: 6px; line-height: 1.55; }
+  .acard .body { margin-top: 28px; display: flex; flex-direction: column; gap: 20px; }
+  .acard .input { height: 52px; border-radius: 14px; }
+  .acard .field > label { font-size: .889rem; }
+  .acard .field .row.between > label { font-weight: 500; font-size: .889rem; }
+  .pwt { cursor: pointer; }
+  .btn-go { height: 52px; width: 100%; font-size: .889rem; font-weight: 600; }
+  .btn-go[disabled] { opacity: .5; }
+  .alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; font-size: .833rem; border: 1px solid; }
+  .alert .ic { width: 18px; height: 18px; margin-top: 1px; flex: none; }
+  .alert.err { background: rgba(212,24,61,.05); border-color: rgba(212,24,61,.3); color: var(--destructive); }
+  .alert.ok { background: rgba(0,153,107,.06); border-color: rgba(0,153,107,.3); color: var(--success-foreground); }
+  .alert .t { font-weight: 600; }
+  .alert .d { color: var(--muted-foreground); margin-top: 2px; }
+  .alert.err .d { color: #9b1030; }
+  .foot-link { text-align: center; font-size: .889rem; color: var(--muted-foreground); }
+  .or { font-size: .778rem; }
+  .btn-google[disabled] { opacity: .5; pointer-events: none; }
+  /* Panel del plano (AuthAside) */
+  .aside h2 { font-size: 3.6rem; line-height: 1; font-weight: 640; letter-spacing: -.045em; max-width: 14ch; }
+  .aside .alead { padding-top: 24px; font-size: 1.111rem; line-height: 1.65; color: var(--landing-paper-muted); max-width: 500px; }
+  .aside figure { position: relative; margin: 48px 0 0; height: 420px; }
+  .aside .blueprint { position: absolute; left: 0; top: 0; width: 712px; height: 400px; padding: 40px 0 0 80px; }
+  .aside .blueprint svg { width: 300px; height: auto; color: var(--primary); }
+  .bom-leg { position: absolute; left: 388px; top: 110px; width: 298px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 22px; padding: 20px 22px; box-shadow: var(--landing-shadow); }
+  .bom-leg ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  .bom-leg li { display: grid; grid-template-columns: 44px 1fr auto; padding: 10px 0; border-top: 1px solid var(--landing-wire); font-size: .889rem; }
+  .bom-leg li span:first-child { font-family: var(--mono); color: var(--primary); font-size: .778rem; }
+
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .rc { position: relative; text-align: left; border: 1px solid var(--border); background: #fff; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .rc:hover { border-color: var(--primary-15); box-shadow: var(--landing-shadow); }
+  .rc .tile { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-10); color: var(--primary); }
+  .rc .tile .ic { width: 22px; height: 22px; }
+  .rc h2 { font-size: 1.222rem; font-weight: 640; letter-spacing: -.03em; }
+  .rc p { color: var(--muted-foreground); font-size: .889rem; line-height: 1.55; }
+  .rc .tick { position: absolute; top: 18px; right: 18px; color: var(--primary); display: none; }
+  .rc .tick .ic { width: 22px; height: 22px; }
+  .rc[aria-checked="true"] { border: 2px solid var(--primary); padding: 23px; background: linear-gradient(160deg, var(--landing-volt-soft), #fff 70%); }
+  .rc[aria-checked="true"] .tile { background: var(--primary); color: #fff; }
+  .rc[aria-checked="true"] .tick { display: block; }
+</style>
+</head>
+<body data-role="public" class="pub">
+<div id="page" class="page">
+  <main class="amain" id="contenido">
+    <section class="acard wide">
+      <h1>¿Cómo vas a usar liard?</h1>
+      <p class="desc">Es lo que define qué ves al iniciar sesión. Podés cambiarlo mientras no termines de completar tu perfil; una vez completo, queda fijo.</p>
+      <div class="body" id="body"></div>
+    </section>
+  </main>
+  <div class="modal" id="confirmar" role="alertdialog" aria-modal="true" aria-labelledby="c-title">
+    <div class="dialog">
+      <div class="dialog-h"><h2 id="c-title">¿Usar liard como usuario?</h2><p>Podés cambiarlo mientras no completes tu perfil. Una vez completo, el rol queda fijo y no se puede cambiar desde la aplicación.</p></div>
+      <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Elegir otro rol</button><button type="button" class="btn btn-cta" id="c-go">Continuar como usuario</button></div>
+    </div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  /* ===== Armazón de sesión (mismo bloque en todas las pantallas de sesión) ===== */
+  const LOCKUP = '<span class="lk"><span class="m">' + App.MARK + '</span><span class="w">' + App.WORD + '</span></span>';
+  document.getElementById('page').insertAdjacentHTML('afterbegin', '<header class="ah"><a data-href="d-inicio.html" aria-label="liard, ir al inicio">' + LOCKUP + '</a><a class="back-home" data-href="d-inicio.html">' + I('arrow-l', 'ic-4') + 'Volver al inicio</a></header>');
+  function aside(title, lead) {
+    const svg = '<svg viewBox="0 0 300 260" fill="none" stroke="currentColor" stroke-width="2" font-family="JetBrains Mono, monospace" font-size="11"><g stroke-width="1.6">' +
+      '<path d="M120 10 V40"/><path d="M114 22 L126 16 M114 28 L126 22"/><text x="134" y="24" fill="currentColor" stroke="none" opacity=".8">3~ 380 V</text>' +
+      '<path d="M120 40 V52 L130 70 M120 74 V100"/><text x="134" y="66" fill="currentColor" stroke="none" opacity=".8">Q1</text>' +
+      '<path d="M30 100 H210" stroke-width="2.4"/>' +
+      [[30, 'Q2', 'M1'], [120, 'Q3', 'E1'], [210, 'Q4', 'X1']].map(([x, q, d]) => '<path d="M' + x + ' 100 V124 L' + (x + 10) + ' 142 M' + x + ' 146 V180"/><text x="' + (x + 14) + '" y="138" fill="currentColor" stroke="none" opacity=".8">' + q + '</text>' +
+        (d === 'M1' ? '<circle cx="' + x + '" cy="194" r="14"/><text x="' + (x - 5) + '" y="198" fill="currentColor" stroke="none" font-weight="700">M</text>' : d === 'E1' ? '<circle cx="' + x + '" cy="194" r="14"/><path d="M' + (x - 10) + ' 184 L' + (x + 10) + ' 204 M' + (x + 10) + ' 184 L' + (x - 10) + ' 204"/>' : '<path d="M' + (x - 14) + ' 204 A14 14 0 0 1 ' + (x + 14) + ' 204 Z M' + x + ' 180 V190"/>') +
+        '<text x="' + (x - 8) + '" y="232" fill="currentColor" stroke="none" opacity=".7">' + d + '</text>').join('') + '</g></svg>';
+    const rows = [['Q1', 'Interruptor 3P 25 A', 1], ['Q2', 'Interruptor 1P 10 A', 3], ['M1', 'Motor trifásico 1,5 kW', 1], ['E1', 'Luminaria LED 36 W', 1], ['X1', 'Tomacorriente 2P+T', 1]];
+    return '<div class="aside"><h2>' + title + '</h2><p class="alead">' + lead + '</p><figure aria-hidden="true"><div class="blueprint">' + svg + '</div>' +
+      '<div class="bom-leg"><p class="b">Lista de materiales</p><ul>' + rows.map(r => '<li><span>' + r[0] + '</span><span>' + r[1] + '</span><span class="muted">' + r[2] + '</span></li>').join('') + '</ul><p class="xs muted mt-8">7 componentes contados</p></div></figure></div>';
+  }
+  function alertBox(kind, title, desc, icon) { return '<div class="alert ' + kind + '" role="' + (kind === 'err' ? 'alert' : 'status') + '">' + I(icon || (kind === 'err' ? 'alert' : 'check-circle')) + '<div><div class="t">' + title + '</div>' + (desc ? '<div class="d">' + desc + '</div>' : '') + '</div></div>'; }
+  function pwField(id, label, extra) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><div class="input-ic">' + I('lock') + '<input class="input" id="' + id + '" type="password" placeholder="••••••••" autocomplete="new-password"' + (extra || '') + '><button type="button" class="trail pwt" aria-label="Mostrar la contraseña">' + I('eye', 'ic-4') + '</button></div><span class="err-msg"></span></div>';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.pwt'); if (!b) return;
+    const inp = b.parentElement.querySelector('input'); const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password'; b.innerHTML = I(show ? 'eye-off' : 'eye', 'ic-4'); b.setAttribute('aria-label', show ? 'Ocultar la contraseña' : 'Mostrar la contraseña');
+  });
+  function setErr(input, msg) { const f = input.closest('.field'); f.classList.toggle('invalid', !!msg); const m = f.querySelector('.err-msg'); if (m) m.textContent = msg || ''; }
+  const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+  function pwRulesHtml() { return '<div class="pw-rules" data-pw-rules><span data-rule="len">8 caracteres</span><span data-rule="upper">Una mayúscula</span><span data-rule="num">Un número</span></div>'; }
+
+  const body = document.getElementById('body');
+  const NAMES = { usuario: 'usuario', proveedor: 'proveedor' };
+  let role = Q('rol') === 'proveedor' ? 'proveedor' : (Q('rol') === 'usuario' || Q('dialogo') === 'confirmar' ? 'usuario' : null);
+  const next = r => 'd-perfil.html' + (r === 'proveedor' ? '?rol=proveedor' : '');
+
+  if (Q('estado') === 'fijo') {
+    const r = role || 'usuario';
+    body.innerHTML = '<div class="note info">' + I('info') + '<div><div class="t">Ya elegiste tu rol</div><div>Tu cuenta ya está registrada como ' + NAMES[r] + ' y eso no se puede cambiar desde acá.</div></div></div>' +
+      '<a class="btn btn-cta btn-go" data-href="' + next(r) + '">Continuar como ' + NAMES[r] + '</a>';
+    App.report(); return;
+  }
+
+  const card = (id, icon, title, text) => '<button type="button" class="rc" role="radio" aria-checked="false" data-role-id="' + id + '"><span class="tick">' + I('check-circle') + '</span><span class="tile">' + I(icon) + '</span><h2>' + title + '</h2><p>' + text + '</p></button>';
+  body.innerHTML = '<div class="roles" role="radiogroup" aria-label="Rol">' +
+    card('usuario', 'pencil-ruler', 'Soy Usuario', 'Querés cotizar, comparar proveedores y gestionar los pedidos de materiales de tus tableros.') +
+    card('proveedor', 'truck', 'Soy Proveedor', 'Estás en Argentina y querés llegar a más compradores: publicá tu catálogo y recibí pedidos.') + '</div>' +
+    '<button type="button" class="btn btn-cta btn-go" id="go" disabled>Continuar</button>' +
+    '<p class="foot-link">¿No es tu cuenta? <a class="link" data-href="d-login.html">Cerrar sesión</a></p>';
+  const go = document.getElementById('go');
+  function paint() {
+    document.querySelectorAll('.rc').forEach(c => c.setAttribute('aria-checked', String(c.dataset.roleId === role)));
+    go.disabled = !role;
+    document.getElementById('c-title').textContent = '¿Usar liard como ' + NAMES[role || 'usuario'] + '?';
+    document.getElementById('c-go').textContent = 'Continuar como ' + NAMES[role || 'usuario'];
+  }
+  body.addEventListener('click', e => { const c = e.target.closest('.rc'); if (c) { role = c.dataset.roleId; paint(); } });
+  go.addEventListener('click', () => App.open('confirmar'));
+  document.getElementById('c-go').addEventListener('click', e => {
+    const b = e.currentTarget; b.disabled = true; b.innerHTML = I('loader', 'spin') + 'Guardando…';
+    setTimeout(() => { location.href = next(role); }, 700);
+  });
+  paint();
+  App.report();
+})();
+</script>
+</body>
+</html>

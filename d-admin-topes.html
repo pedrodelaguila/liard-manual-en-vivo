@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Topes · Administración · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; font-size: .833rem; }
+  .kv span:nth-child(odd) { color: var(--muted-foreground); }
+  .reason { margin-top: 8px; }
+.cap { display: grid; grid-template-columns: 1fr 160px 60px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px dashed var(--border); }
+</style>
+</head>
+<body data-role="admin" data-admin="topes" data-active="">
+<div id="page" class="page">
+  <div id="note"></div>
+  <section class="card pad"><div class="row between"><div><b>Topes de los lotes de entrenamiento</b><div class="xs muted">Un tope rige solo con el interruptor general y el suyo encendidos. Revisión <span id="rev">7</span>.</div></div><div class="row"><span class="sm">Interruptor general</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Interruptor general" id="gen"></button></div></div>
+    <div id="caps" class="mt-8"></div>
+    <div class="row between mt-16"><span class="sm muted" id="dirty">Todo guardado.</span><button class="btn btn-primary" id="save">Guardar topes</button></div></section>
+  <section class="card"><div style="padding:16px 20px"><b>Historial</b></div><table class="tbl"><thead><tr><th>Fecha</th><th>Revisión</th><th>Por</th><th>Motivo</th></tr></thead><tbody>
+    <tr><td>28/11/2026</td><td>7</td><td>Gonzalo Arce</td><td class="muted">Bajar el peso de una sola empresa en el lote</td></tr><tr><td>14/10/2026</td><td>6</td><td>Lucía Ferraro</td><td class="muted">Espera de cuentas nuevas a 14 días</td></tr></tbody></table></section>
+</div>
+<div class="modal" id="motivo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="mo-t">Confirmar</h2><p id="mo-p"></p></div>
+  <form data-validate id="mo-f"><div class="dialog-b"><label class="field">Motivo<textarea class="textarea" rows="3" required minlength="3" maxlength="500" placeholder="Queda registrado con tu nombre."></textarea><span class="xs muted">Entre 3 y 500 caracteres.</span></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="mo-b">Confirmar</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+/* Acción con motivo: data-reason="Título|Descripción|Mensaje final" */
+(function () {
+  let msg = '', after = null;
+  window.askReason = function (t, p, m, fn) { App.$('#mo-t').textContent = t; App.$('#mo-p').textContent = p; msg = m; after = fn || null; App.$('#mo-f').reset(); App.open('motivo'); };
+  document.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (r) { const [t, p, m] = r.dataset.reason.split('|'); askReason(t, p, m); } });
+  App.$('#mo-f').addEventListener('valid', () => { App.close('motivo'); toast(msg); if (after) after(); });
+})();
+</script>
+<script>
+(function () {
+  const { $, $$ } = App;
+  const C = [['Parte máxima de una empresa en el lote', '%', 25, true], ['Parte máxima de un usuario en el lote', '%', 10, true], ['Espera de una cuenta nueva antes de aportar etiquetas', 'días', 14, false]];
+  if (Q('estado') === 'conflicto') $('#note').innerHTML = `<div class="note err">${I('x-circle')}<span><b>Otro administrador guardó una revisión nueva.</b> Recargá para ver la revisión 8 antes de cambiar algo (409).</span></div>`;
+  $('#caps').innerHTML = C.map(([t, u, v, on], i) => `<div class="cap"><div><b class="sm">${t}</b><div class="xs muted">${on ? 'Encendido' : 'Apagado'} · sin el general no rige</div></div><label class="row gap-8"><input class="input" type="number" min="0" value="${v}" style="width:90px" aria-label="${t}"><span class="sm muted">${u}</span></label><button type="button" class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="Encender ${t}"></button></div>`).join('');
+  const dirty = () => { $('#dirty').textContent = 'Hay cambios sin guardar.'; };
+  document.addEventListener('input', dirty); document.addEventListener('change', dirty);
+  $('#save').onclick = () => { if (Q('estado') === 'conflicto') { toast('No se guardó: la revisión cambió (409).'); return; } askReason('Guardar topes', 'Se guarda la configuración completa como revisión 8.', 'Guardaste los topes. Revisión 8.', () => { $('#rev').textContent = '8'; $('#dirty').textContent = 'Todo guardado.'; }); };
+  App.icons();
+})();
+</script>
+</body></html>

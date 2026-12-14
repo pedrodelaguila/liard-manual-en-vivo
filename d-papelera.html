@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Papelera · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .tr-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+  .tr-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border-70); transition: opacity .25s, transform .25s; }
+  .tr-item:last-child { border-bottom: 0; }
+  .tr-item.gone { opacity: 0; transform: translateX(16px); }
+  .tr-ic { width: 40px; height: 40px; border-radius: 16px; background: var(--primary-10); color: var(--primary); display: grid; place-items: center; flex: none; }
+  .tr-ic .ic { width: 16px; height: 16px; }
+  .tr-name { font-weight: 500; }
+  .tr-left { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+  .tr-soon { color: var(--warning-foreground); }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page narrow">
+  <header class="panel col gap-16">
+    <div><span class="back" data-href="d-proyectos.html"><span data-i="arrow-l"></span>Volver a proyectos</span></div>
+    <div class="ph"><h1>Papelera</h1><p>Los proyectos eliminados en los últimos 30 días. Al restaurar uno vuelve a la lista tal como estaba.</p></div>
+  </header>
+  <div id="tr-body"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const estado = Q('estado');
+  const body = document.getElementById('tr-body');
+  // Hoy es 13/12/2026: cada uno se puede restaurar hasta 30 días después de borrado.
+  const items = [
+    { name: 'Depósito Logístico Parque Sur', by: 'Joaquín Benítez', plans: 4, deleted: '02/12/2026', days: 19 },
+    { name: 'Oficinas Bv. Oroño — Planta baja', by: 'Martina Sosa', plans: 1, deleted: '20/11/2026', days: 7 },
+    { name: 'Prueba de recorte TDE', by: 'Carla Domínguez', plans: 2, deleted: '15/11/2026', days: 1 },
+    { name: 'Galpón Ruta 34 — viejo', by: 'Martina Sosa', plans: 3, deleted: '14/11/2026', days: 0 },
+  ];
+  const deadline = d => d === 0 ? 'Se puede restaurar hasta hoy' : d === 1 ? 'Queda 1 día para restaurarlo' : 'Quedan ' + d + ' días para restaurarlo';
+  const plansLbl = n => n === 1 ? '1 plano' : n + ' planos';
+  const emptyHtml = '<div class="card empty"><span class="icon-tile">' + I('trash') + '</span><div class="t">La papelera está vacía</div><div class="d">Los proyectos que se eliminen en los próximos 30 días van a aparecer acá.</div></div>';
+
+  function render() {
+    if (estado === 'error') {
+      body.innerHTML = '<div class="note err">' + I('alert-circle') + '<span>No se pudo cargar la papelera. Intentá de nuevo más tarde.</span></div>';
+      return;
+    }
+    if (estado === 'sin-permiso') {
+      body.innerHTML = '<div class="card empty"><span class="icon-tile">' + I('trash') + '</span><div class="t">Tu rol no ve la papelera</div><div class="d">Solo un dueño o un rol que puede borrar proyectos los restaura.</div></div>';
+      return;
+    }
+    const list = estado === 'vacia' ? [] : items;
+    if (!list.length) { body.innerHTML = emptyHtml; return; }
+    body.innerHTML = '<ul class="card tr-list" id="tr-list">' + list.map((p, i) => `
+      <li class="tr-item" data-idx="${i}" data-testid="trashed-project">
+        <div class="tr-left">
+          <span class="tr-ic">${I('layers')}</span>
+          <div style="min-width:0">
+            <p class="tr-name trunc" title="${p.name}">${p.name}</p>
+            <p class="xs muted">Creado por ${p.by} · ${plansLbl(p.plans)} · eliminado el ${p.deleted}</p>
+            <p class="xs ${p.days <= 1 ? 'tr-soon' : 'muted'}">${deadline(p.days)}</p>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" data-restore="${i}">${I('refresh')}Restaurar</button>
+      </li>`).join('') + '</ul>';
+  }
+  render();
+
+  body.addEventListener('click', e => {
+    const b = e.target.closest('[data-restore]');
+    if (!b) return;
+    const li = b.closest('li');
+    const p = items[+b.dataset.restore];
+    document.querySelectorAll('[data-restore]').forEach(x => x.disabled = true);
+    b.innerHTML = I('loader', 'spin') + 'Restaurar';
+    setTimeout(() => {
+      toast('Proyecto "' + p.name + '" restaurado.');
+      li.classList.add('gone');
+      setTimeout(() => {
+        li.remove();
+        document.querySelectorAll('[data-restore]').forEach(x => { x.disabled = false; });
+        if (!document.querySelector('#tr-list li')) body.innerHTML = emptyHtml;
+        App.report();
+      }, 260);
+    }, 700);
+  });
+
+  document.querySelectorAll('[data-i]').forEach(s => { if (s.tagName === 'SPAN') s.outerHTML = I(s.dataset.i); });
+})();
+</script>
+</body>
+</html>

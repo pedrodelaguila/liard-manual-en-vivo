@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Solicitudes · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .req { display: grid; grid-template-columns: 1.6fr 1fr 110px 150px 170px 150px; gap: 16px; align-items: center; padding: 16px 22px; border-top: 1px solid var(--border); cursor: pointer; }
+  .req:hover { background: var(--muted); }
+  .req.urgent { box-shadow: inset 4px 0 0 var(--warning); }
+  .req.head { cursor: default; background: none; font-size: .667rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 600; padding-block: 10px; border-top: 0; }
+  .pill { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: .722rem; font-weight: 600; }
+  .t-new { background: var(--landing-volt-soft); color: var(--primary); } .t-draft { background: var(--warning-surface); color: var(--warning-foreground); }
+  .t-waiting { background: var(--secondary-100); color: var(--foreground); } .t-won { background: var(--success-surface); color: var(--success-foreground); }
+  .t-lost { background: #fdecec; color: var(--destructive); } .t-muted { background: var(--muted); color: var(--muted-foreground); }
+  .first { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .first > div { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--border); background: #fff; }
+  .first .done { opacity: .6; }
+</style>
+</head>
+<body data-role="supplier" data-active="solicitudes">
+<div id="page" class="page">
+  <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Bandeja de solicitudes</h1>
+    <p class="muted" style="margin:4px 0 0">Contestá primero lo que vence antes. Lo que ya respondiste sigue en las otras pestañas.</p></div>
+  <section class="first" id="first" aria-label="Primeros pasos">
+    <div class="done"><span class="icon-tile"><span data-i="check"></span></span><div><b>Cargá tu lista de precios</b><div class="xs muted">16 productos leídos</div></div></div>
+    <div><span class="icon-tile"><span data-i="link"></span></span><div class="grow"><b>Vinculá tus productos</b><div class="xs muted">3 sin vincular: no aparecen en cotizaciones</div></div><button class="btn btn-soft btn-sm" data-href="d-prov-vinculacion.html">Vincular</button></div>
+    <div><span class="icon-tile"><span data-i="send"></span></span><div><b>Respondé tu primera solicitud</b><div class="xs muted">Tenés 2 por responder</div></div></div>
+  </section>
+  <section class="card">
+    <div class="ltabs" id="tabs" role="tablist" aria-label="Etapas de las solicitudes" style="padding:0 18px"></div>
+    <div class="row between" style="padding:14px 18px">
+      <div class="input-ic" style="width:420px"><span data-i="search"></span><input class="input search" id="q" placeholder="Buscar por cliente, obra o número" aria-label="Buscar solicitudes"></div>
+      <div class="row" id="quick"></div>
+    </div>
+    <div class="req head"><span>Cliente y obra</span><span>Nro de solicitud</span><span>Líneas</span><span>Monto pedido</span><span>Estado</span><span></span></div>
+    <div id="rows"></div>
+    <div class="empty" id="empty" hidden><span class="icon-tile"><span data-i="inbox"></span></span><div class="t" id="et"></div><div class="d" id="ed"></div></div>
+  </section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, money } = App;
+  const STAGES = [['por-responder', 'Por responder'], ['esperando', 'Esperando al comprador'], ['ganadas', 'Ganadas'], ['perdidas', 'Perdidas'], ['no-cotizadas', 'No cotizadas'], ['vencidas', 'Vencidas']];
+  const EMPTY = { 'por-responder': 'No tenés solicitudes por responder. Cuando un ingeniero te pida materiales, aparece acá.', esperando: 'Ninguna oferta tuya espera la decisión del comprador.', ganadas: 'Todavía no ganaste ninguna solicitud. Cuando el comprador acepte tu oferta, del todo o en parte, la ves acá con su contacto.', perdidas: 'Ninguna oferta tuya fue rechazada por el comprador.', 'no-cotizadas': 'No rechazaste ninguna solicitud.', vencidas: 'No se te venció ninguna solicitud.' };
+  const MAP = { SENT: 'por-responder', OFFERED: 'esperando', CONFIRMED: 'ganadas', REJECTED: 'perdidas' };
+  const reqs = L.requests.map(r => ({ ...r, stage: MAP[r.status] })).concat([
+    { id: 'OC-1006', client: 'Instalaciones Sur SA', project: 'Galpón Logístico Plottier', date: '20/11/2026', items: 8, total: 718400, stage: 'no-cotizadas' },
+    { id: 'OC-0998', client: 'Ingeniería Paraná SA', project: 'Club Náutico — Vestuarios', date: '14/11/2026', items: 4, total: 205300, stage: 'vencidas' }]);
+  const pill = r => r.stage === 'por-responder' ? (r.id === 'OC-1039' ? ['Borrador guardado', 'draft'] : ['Nueva', 'new']) : r.stage === 'esperando' ? ['Oferta enviada', 'waiting'] : r.stage === 'ganadas' ? (r.id === 'OC-1018' ? ['Ganada en parte', 'won'] : ['Ganada', 'won']) : r.stage === 'perdidas' ? ['Perdida', 'lost'] : r.stage === 'no-cotizadas' ? ['No cotizaste', 'muted'] : ['Vencida', 'muted'];
+  const action = r => r.stage === 'por-responder' ? (r.id === 'OC-1039' ? 'Seguir borrador' : 'Responder') : r.stage === 'ganadas' ? 'Ver lo ganado' : 'Ver detalle';
+  const href = r => r.stage === 'ganadas' ? 'd-prov-solicitud.html?estado=aceptada' : r.stage === 'esperando' ? 'd-prov-solicitud.html?estado=enviada' : 'd-prov-solicitud.html';
+  let tab = STAGES.find(s => s[0] === Q('pestana')) ? Q('pestana') : 'por-responder', quick = '';
+  const vacio = Q('estado') === 'vacio';
+  function render() {
+    const list = vacio ? [] : reqs;
+    $('#tabs').innerHTML = STAGES.map(([k, t]) => { const n = list.filter(r => r.stage === k).length; return `<button role="tab" data-k="${k}" class="${tab === k ? 'on' : ''}">${t}${n ? ` <span class="count ${k === 'por-responder' ? 'blue' : ''}">${n}</span>` : ''}</button>`; }).join('');
+    $('#quick').innerHTML = tab === 'por-responder' ? [['hoy', 'Vence hoy'], ['borrador', 'Con borrador'], ['alt', 'Alternativas']].map(([k, t]) => `<button class="chip ${quick === k ? 'on' : ''}" data-quick="${k}">${t}</button>`).join('') : '';
+    const q = $('#q').value.toLowerCase();
+    const rows = list.filter(r => r.stage === tab && (!q || (r.client + r.project + r.id).toLowerCase().includes(q)) && (!quick || (quick === 'borrador' && r.id === 'OC-1039') || (quick === 'hoy' && r.id === 'OC-1039')));
+    $('#rows').innerHTML = rows.map(r => { const [pl, tone] = pill(r); const urgent = r.id === 'OC-1039' && tab === 'por-responder';
+      return `<div class="req ${urgent ? 'urgent' : ''}" data-href="${href(r)}"><div><div class="b">${r.client}</div><div class="xs muted">${r.project} · recibida el ${r.date}</div></div><div class="sm">${r.id}</div><div class="sm">${r.items}</div><div class="b">${money(r.total)}</div>
+        <div><span class="pill t-${tone}">${pl}</span>${tab === 'por-responder' ? `<div class="xs mt-4" style="color:${urgent ? 'var(--warning-foreground)' : 'var(--muted-foreground)'}">${urgent ? 'Vence en menos de 1 h' : 'Vence en 3 días'}</div>` : ''}</div>
+        <div class="right"><span class="btn ${tab === 'por-responder' ? 'btn-primary' : 'btn-outline'} btn-sm">${action(r)}</span></div></div>`; }).join('');
+    $('#empty').hidden = !!rows.length;
+    $('#et').textContent = list.length && (q || quick) ? 'Ninguna coincide' : 'Sin solicitudes';
+    $('#ed').textContent = list.length && (q || quick) ? 'Ninguna solicitud de esta pestaña coincide con la búsqueda o los filtros.' : EMPTY[tab];
+    App.report();
+  }
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { tab = b.dataset.k; quick = ''; App.setParam('pestana', tab === 'por-responder' ? null : tab); render(); } });
+  $('#quick').addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) { quick = quick === b.dataset.quick ? '' : b.dataset.quick; render(); } });
+  $('#q').addEventListener('input', render);
+  render(); App.icons();
+})();
+</script>
+</body>
+</html>

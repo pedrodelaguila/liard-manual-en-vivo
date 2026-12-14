@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Mis productos · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  tr.unpub td { opacity: .55; }
+  #t td:nth-child(2) { min-width: 320px; } #t td:nth-child(4) .badge { white-space: nowrap; }
+  .ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; font-size: .833rem; }
+  .ficha div span { display: block; color: var(--muted-foreground); font-size: .722rem; }
+</style>
+</head>
+<body data-role="supplier" data-active="productos">
+<div id="page" class="page">
+  <div class="row between">
+    <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Mis productos</h1><p class="muted" style="margin:4px 0 0">Lo que publicás es lo que los ingenieros pueden pedirte. Solo cotizan los productos vinculados a un componente base.</p></div>
+    <div class="row"><button class="btn btn-outline" data-href="d-prov-lista-precios.html"><span data-i="upload"></span>Cargar planilla</button><button class="btn btn-primary" data-open="item" id="add"><span data-i="plus"></span>Agregar producto</button></div>
+  </div>
+  <section class="card" id="cat">
+    <div class="row between" style="padding:14px 18px">
+      <div class="input-ic" style="width:420px"><span data-i="search"></span><input class="input search" placeholder="Buscar por código, nombre o marca" aria-label="Buscar producto" data-filter="t"></div>
+      <div class="seg sm" data-choice id="fst" aria-label="Filtrar por estado"><button data-v="todos" class="on">Todos</button><button data-v="pub">Publicados</button><button data-v="unpub">Despublicados</button></div>
+    </div>
+    <div class="tbl-wrap"><table class="tbl" id="t"><thead><tr><th data-sort>Código de producto</th><th data-sort>Producto</th><th data-sort>Marca</th><th>Componente base</th><th class="num" data-sort>Precio</th><th>Estado</th><th class="right">Acciones</th></tr></thead><tbody></tbody></table></div>
+    <div data-empty-for="t" hidden class="empty"><div class="t">Sin resultados</div><div class="d">Ningún producto coincide con la búsqueda.</div></div>
+  </section>
+  <section class="card" id="vacio" hidden><div class="empty"><span class="icon-tile"><span data-i="library"></span></span><div class="t">Tu catálogo está vacío</div><div class="d">Cargá tu planilla o agregá un producto a mano. Sin ítems en el catálogo no vas a recibir pedidos.</div><div class="row mt-8"><button class="btn btn-outline" data-open="item">Agregar producto</button><button class="btn btn-primary" data-href="d-prov-lista-precios.html">Cargar planilla</button></div></div></section>
+</div>
+<div class="modal" id="item"><div class="dialog wide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="it-t">Agregar producto</h2><p>La descripción la lee la IA para proponer el componente base y sus atributos.</p></div>
+  <form data-validate id="f-it"><div class="dialog-b">
+    <div class="g2 grid"><label class="field">Código de producto<input class="input" name="code" required pattern="[A-Z0-9-]{3,}" placeholder="CBL-001"><span class="err-msg" hidden>Solo mayúsculas, números y guiones.</span></label>
+      <label class="field">Marca<input class="input" name="brand" required placeholder="Prysmian"></label></div>
+    <label class="field">Nombre<input class="input" name="name" required minlength="5" placeholder="Cable subterráneo 3x2,5 mm²"></label>
+    <div class="g3 grid"><label class="field">Precio unitario<input class="input" name="price" type="number" required min="1" step="0.01"><span class="xs muted">Usá punto para los decimales.</span></label>
+      <label class="field">Moneda<select class="select" name="cur"><option>ARS</option><option>USD</option></select></label>
+      <label class="field">Vigencia del precio<input class="input" type="date" name="vig" value="2027-01-31"><span class="xs muted">Hasta cuándo vale este precio.</span></label></div>
+    <div class="g2 grid"><label class="field">Plazo mínimo (días)<input class="input" type="number" min="0" value="1" name="lmin"></label><label class="field">Plazo máximo (días)<input class="input" type="number" min="0" value="3" name="lmax"></label></div>
+  </div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="it-b">Agregar producto</button></div></form>
+</div></div>
+<div class="modal" id="ficha"><div class="dialog wide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="fi-t"></h2><p id="fi-p"></p></div>
+  <div class="dialog-b"><div class="ficha" id="fi-b"></div></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Ocultar ficha</button><button class="btn btn-primary" id="fi-edit"><span data-i="pencil"></span>Editar producto</button></div>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, money, esc } = App;
+  if (Q('estado') === 'vacio') { $('#cat').hidden = true; $('#vacio').hidden = false; }
+  const items = L.catalog.map(x => ({ ...x }));
+  let f = 'todos', cur = null;
+  const linkB = x => x.link === 'ok' ? `<span class="badge ok">${I('link')}${esc(x.base)}</span>` : x.link === 'falta' ? `<span class="badge warn">${I('alert')}Falta: ${esc(x.missing || 'atributo')}</span>` : `<span class="badge outline">${I('unlink')}Sin vincular</span>`;
+  function render() {
+    $('#t tbody').innerHTML = items.filter(x => f === 'todos' || (f === 'pub' ? x.pub : !x.pub)).map((x, i) => `<tr data-row class="${x.pub ? '' : 'unpub'}" data-k="${items.indexOf(x)}"><td class="mono sm">${x.code}</td><td><a class="link b" data-ficha>${esc(x.name)}</a></td><td>${esc(x.brand)} <span class="xs muted">${esc(x.gama || '')}</span></td><td>${linkB(x)}</td><td class="num">${x.cur === 'USD' ? 'US$ ' + x.price.toLocaleString('es-AR') : money(x.price)}</td><td><span class="badge ${x.pub ? 'ok' : 'outline'}">${x.pub ? 'Publicado' : 'Despublicado'}</span></td>
+      <td class="right nowrap"><button class="btn btn-ghost btn-icon btn-sm" data-edit aria-label="Editar producto">${I('pencil')}</button><button class="btn btn-ghost btn-sm" data-pub>${x.pub ? 'Despublicar' : 'Republicar'}</button></td></tr>`).join('');
+    App.report();
+  }
+  function openEdit(x) {
+    cur = x; const fm = $('#f-it');
+    $('#it-t').textContent = x ? 'Editar producto' : 'Agregar producto'; $('#it-b').textContent = x ? 'Guardar cambios' : 'Agregar producto';
+    fm.code.value = x ? x.code : ''; fm.brand.value = x ? x.brand : ''; fm.name.value = x ? x.name : ''; fm.price.value = x ? x.price : ''; fm.code.readOnly = !!x;
+    App.open('item');
+  }
+  $('#t').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-k]'); if (!tr) return; const x = items[tr.dataset.k];
+    if (e.target.closest('[data-pub]')) { x.pub = !x.pub; render(); toast(x.pub ? 'Producto republicado.' : 'Producto despublicado. Seguí viéndolo con el filtro Todos.'); }
+    if (e.target.closest('[data-edit]')) openEdit(x);
+    if (e.target.closest('[data-ficha]')) { cur = x; $('#fi-t').textContent = x.name; $('#fi-p').innerHTML = x.code + ' · ' + x.brand + ' ' + (x.gama || ''); $('#fi-b').innerHTML = [['Componente base', x.base], ['Vinculación', x.link === 'ok' ? 'Completa' : x.link === 'falta' ? 'Falta ' + (x.missing || 'un atributo') : 'Sin vincular'], ['Precio unitario', money(x.price)], ['Moneda', x.cur], ['Plazo de entrega', (x.lead || 2) + ' a ' + ((x.lead || 2) + 3) + ' días'], ['Vigencia', '31/01/2027'], ['Código de la marca', x.brand.slice(0, 3).toUpperCase()], ['Última modificación', '10/12/2026 · Rodrigo Medina']].map(([k, v]) => `<div><span>${k}</span>${esc(v)}</div>`).join(''); App.open('ficha'); }
+  });
+  $('#add').addEventListener('click', e => { e.stopPropagation(); openEdit(null); }, true);
+  $('#fi-edit').onclick = () => { App.close('ficha'); openEdit(cur); };
+  $('#f-it').addEventListener('valid', e => { const fm = e.target; if (cur) { cur.name = fm.name.value; cur.brand = fm.brand.value; cur.price = +fm.price.value; toast('Producto actualizado. Se está leyendo de nuevo la descripción.'); } else { items.unshift({ code: fm.code.value, name: fm.name.value, brand: fm.brand.value, base: '—', price: +fm.price.value, cur: fm.cur.value, pub: true, link: 'sin' }); toast('Producto agregado al catálogo.'); $('#cat').hidden = false; $('#vacio').hidden = true; } App.close('item'); render(); });
+  $('#fst').addEventListener('choice', e => { f = e.detail; render(); });
+  render(); App.icons();
+  if (Q('dialogo') === 'agregar') openEdit(null);
+})();
+</script>
+</body>
+</html>

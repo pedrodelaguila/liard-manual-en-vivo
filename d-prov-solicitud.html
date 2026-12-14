@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Solicitud OC-1042 · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .lay { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 20px; align-items: start; }
+  .ln { padding: 16px 20px; border-top: 1px solid var(--border); }
+  .ln.no { background: var(--muted); }
+  .ln.bad { box-shadow: inset 4px 0 0 var(--destructive); }
+  .ln-f { display: grid; grid-template-columns: 1.4fr 130px 100px 100px 120px; gap: 10px; margin-top: 12px; }
+  .ln-f .field { font-size: .722rem; }
+  .ln-f .input, .ln-f .select { height: 38px; font-size: .833rem; }
+  .sum { position: sticky; top: 24px; }
+  .tline { display: flex; justify-content: space-between; padding: 6px 0; font-size: .889rem; }
+</style>
+</head>
+<body data-role="supplier" data-active="solicitudes">
+<div id="page" class="page">
+  <div class="col gap-8">
+    <div><button class="back" data-href="d-prov-solicitudes.html"><span data-i="arrow-l"></span>Volver a la bandeja</button></div>
+    <div class="row between"><div class="row"><h1 class="headline" style="font-size:1.5rem;margin:0">Solicitud OC-1042</h1><span id="pill"></span></div><span class="sm" id="due"></span></div>
+  </div>
+  <section class="card pad"><div class="g4 grid">
+    <div><div class="xs up muted b">Cliente</div><div class="b">Tableros del Sur SA</div><div class="xs muted">Rosario, Santa Fe</div></div>
+    <div><div class="xs up muted b">Obra</div><div class="b">Edificio Central Torre A</div></div>
+    <div><div class="xs up muted b">Recibida</div><div class="b">12/12/2026 · 10:48</div></div>
+    <div><div class="xs up muted b">Monto pedido</div><div class="b" id="pedido"></div></div>
+  </div></section>
+  <div id="outcome"></div>
+  <div class="lay">
+    <section class="card">
+      <div class="row between" style="padding:14px 20px"><b>Lo pedido · tu respuesta</b><span class="row" id="bulk"></span></div>
+      <div id="lines"></div>
+    </section>
+    <aside class="card pad sum" id="side"></aside>
+  </div>
+</div>
+<div class="modal" id="rechazar"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Rechazar solicitud</h2><p>El comprador ve que no cotizaste. No podés volver a responderla.</p></div>
+  <form data-validate id="f-rej"><div class="dialog-b">
+    <label class="field">Motivo<select class="select" required name="m"><option value="">Elegí un motivo…</option><option>Sin stock de los materiales principales</option><option>No trabajo esas marcas</option><option>No llego con el plazo</option><option>Otro</option></select></label>
+    <label class="field">Nota para el comprador (opcional)<textarea class="textarea" rows="3"></textarea></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Volver</button><button class="btn btn-danger">Rechazar solicitud</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, money, esc } = App;
+  const st = { mode: ['enviada', 'aceptada', 'rechazada'].includes(Q('estado')) ? Q('estado') : 'responder' };
+  const lines = [4, 9, 18].map(id => L.bom.find(l => l.id === id)).filter(Boolean).map((l, i) => ({ l, quote: true, price: L.offer(l.id, 'patagonica') || Math.round(l.price * 1.02), disc: i === 0 ? 5 : 0, days: 3, stock: i === 2 ? 'Parcial' : 'Sí', alt: i === 1 }));
+  const total = () => lines.reduce((a, x) => a + (x.quote ? x.price * (1 - x.disc / 100) * x.l.qty : 0), 0);
+  $('#pedido').textContent = money(lines.reduce((a, x) => a + x.l.price * x.l.qty, 0));
+  function render(check) {
+    const m = st.mode, edit = m === 'responder';
+    $('#pill').innerHTML = { responder: '<span class="badge info lg">Nueva</span>', enviada: '<span class="badge outline lg">Oferta enviada</span>', aceptada: '<span class="badge ok lg">Ganada</span>', rechazada: '<span class="badge outline lg">No cotizaste</span>' }[m];
+    $('#due').innerHTML = edit ? `<span class="badge warn lg">${I('clock')}Vence en 3 días · 15/12/2026</span>` : '';
+    $('#outcome').innerHTML = m === 'enviada' ? `<div class="note info">${I('clock')}<span><b>Tu oferta está con el comprador.</b> Te avisamos por correo cuando decida. Ya no se puede editar.</span></div>`
+      : m === 'aceptada' ? `<div class="note ok">${I('check-circle')}<span class="grow"><b>El comprador aceptó tu oferta.</b> Ya podés ver sus datos de contacto para coordinar la entrega.</span><button class="btn btn-primary btn-sm" data-href="d-prov-contacto.html">Ver contacto del cliente</button></div>`
+      : m === 'rechazada' ? `<div class="note">${I('ban')}<span>Rechazaste la solicitud. Esta solicitud ya fue respondida.</span></div>` : '';
+    $('#bulk').innerHTML = edit ? '<button class="btn btn-ghost btn-sm" id="all-yes">Cotizo todo</button><button class="btn btn-ghost btn-sm" id="all-no">No cotizo nada</button>' : '';
+    $('#lines').innerHTML = lines.map((x, i) => { const bad = check && x.quote && !(x.price > 0);
+      return `<div class="ln ${x.quote ? '' : 'no'} ${bad ? 'bad' : ''}" data-ix="${i}"><div class="row between"><div><div class="b">${x.l.base} <span class="muted sm">· ${x.l.qty} u.</span></div><div class="xs muted">${x.l.spec} · ${x.l.brand}${x.alt ? ' · <span class="badge warn">Ofrecés otro producto</span>' : ''}</div></div>
+      ${edit ? `<div class="seg sm" data-choice data-q="${i}"><button data-v="si" class="${x.quote ? 'on' : ''}">Cotizo</button><button data-v="no" class="${x.quote ? '' : 'on'}">No cotizo</button></div>` : `<span class="b">${x.quote ? money(x.price * (1 - x.disc / 100) * x.l.qty) : '<span class="muted sm">No cotizada</span>'}</span>`}</div>
+      ${edit && x.quote ? `<div class="ln-f"><label class="field">Producto ofrecido<input class="input" value="PAT-${10200 + x.l.id * 7} · ${x.alt ? 'ABB AF26' : x.l.brand}"></label><label class="field">Precio unitario<input class="input ${bad ? 'invalid' : ''}" type="number" min="0" data-f="price" value="${x.price}"></label><label class="field">Desc. %<input class="input" type="number" min="0" max="100" data-f="disc" value="${x.disc}"></label><label class="field">Plazo (días)<input class="input" type="number" min="0" data-f="days" value="${x.days}" placeholder="Ej.: 7"></label><label class="field">Stock disponible<select class="select" data-f="stock"><option ${x.stock === 'Sí' ? 'selected' : ''}>Sí</option><option ${x.stock === 'Parcial' ? 'selected' : ''}>Parcial</option><option>A pedido</option></select></label></div>${bad ? '<div class="err-msg">Poné un precio mayor a cero o marcá «No cotizo».</div>' : ''}`
+        : edit ? '<div class="xs muted mt-8">La línea que no cotizás se le avisa al comprador para que la pida a otro proveedor.</div>' : ''}</div>`; }).join('');
+    const n = lines.filter(x => x.quote).length;
+    $('#side').innerHTML = `<b>${edit ? 'Condiciones de la oferta' : 'Oferta enviada'}</b>
+      ${edit ? `<label class="field mt-8">Vigencia de la oferta<select class="select"><option>7 días</option><option selected>15 días</option><option>30 días</option></select></label><label class="field">Condición de pago<input class="input" placeholder="Ej.: 30 días" value="30 días fecha factura"></label><label class="field">Nota para el comprador (opcional)<textarea class="textarea" rows="3" placeholder="Opcional: condiciones de entrega, flete, lo que tenga que saber."></textarea></label>`
+        : `<div class="sm mt-8 col gap-4"><span>Vigencia: 15 días</span><span>Condición de pago: 30 días fecha factura</span><span class="muted">Enviada el 12/12/2026 · 16:20</span></div>`}
+      <div class="mt-16"><div class="tline"><span>Líneas cotizadas</span><b>${n} de ${lines.length}</b></div><div class="tline"><span>Total de tu oferta</span><b style="color:var(--primary)">${money(total())}</b></div></div>
+      ${edit ? `<div class="col gap-8 mt-16"><button class="btn btn-cta btn-block" id="send">${I('send')}Enviar oferta</button><button class="btn btn-outline btn-block" id="draft">Guardar borrador</button><button class="btn btn-danger-o btn-block" data-open="rechazar">Rechazar solicitud</button></div>` : ''}`;
+    App.icons(); App.report();
+  }
+  document.addEventListener('choice', e => { const q = e.target.closest('[data-q]'); if (q) { lines[q.dataset.q].quote = e.detail === 'si'; render(); } });
+  document.addEventListener('change', e => { const f = e.target.closest('[data-f]'); if (f) { const x = lines[f.closest("[data-ix]").dataset.ix]; x[f.dataset.f] = f.dataset.f === 'stock' ? f.value : +f.value; render(); } });
+  document.addEventListener('click', e => {
+    if (e.target.closest('#all-yes')) { lines.forEach(x => x.quote = true); render(); }
+    if (e.target.closest('#all-no')) { lines.forEach(x => x.quote = false); render(); }
+    if (e.target.closest('#draft')) toast('Guardaste el borrador. Lo seguís desde la bandeja.');
+    if (e.target.closest('#send')) { if (lines.some(x => x.quote && !(x.price > 0))) { render(true); toast('Revisá las líneas marcadas en rojo antes de enviar.'); return; } if (!lines.some(x => x.quote)) { st.mode = 'rechazada'; render(); toast('Enviaste tu respuesta: no cotizaste ninguna línea.'); return; } st.mode = 'enviada'; App.setParam('estado', 'enviada'); render(); toast('Oferta enviada. El comprador la ve en sus pedidos.'); }
+  });
+  $('#f-rej').addEventListener('valid', () => { App.close('rechazar'); st.mode = 'rechazada'; render(); toast('Rechazaste la solicitud.'); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Pedidos enviados · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .ok-ring { width: 72px; height: 72px; border-radius: 50%; background: var(--success-surface); color: var(--success-foreground); display: grid; place-items: center; margin: 0 auto; }
+  .ok-ring svg { width: 34px; height: 34px; }
+</style>
+</head>
+<body data-role="engineer" data-active="pedidos">
+<div id="page" class="page medium">
+  <section class="card pad center" id="err" hidden><div class="empty"><div class="t">No pudimos recuperar el pedido</div><div class="d">Los pedidos se enviaron igual: revisalos desde Pedidos.</div><button class="btn btn-primary mt-8" data-href="d-pedidos.html">Ir a pedidos</button></div></section>
+  <div id="ok" class="col" style="gap:24px">
+    <section class="card pad center" style="padding:40px">
+      <div class="ok-ring"><span data-i="check"></span></div>
+      <h1 class="headline" style="font-size:1.75rem;margin:16px 0 6px">Se enviaron los pedidos</h1>
+      <p class="muted" style="margin:0">Cada proveedor recibe únicamente los materiales que le corresponden. Seguí cada respuesta desde Pedidos.</p>
+      <div class="row mt-24" style="justify-content:center"><button class="btn btn-outline" data-href="d-proyecto.html">Volver al proyecto</button><button class="btn btn-primary" data-href="d-pedidos.html">Ir a pedidos <span data-i="arrow-r"></span></button></div>
+    </section>
+    <div class="g3 grid">
+      <div class="kpi"><div class="k">Pedidos enviados</div><div class="v">3</div><div class="d">Uno por proveedor</div></div>
+      <div class="kpi"><div class="k">Proveedores contactados</div><div class="v">3</div><div class="d">Patagónica · Litoral · del Centro</div></div>
+      <div class="kpi"><div class="k">Total estimado de los pedidos</div><div class="v" id="tot"></div><div class="d">Según los catálogos vigentes</div></div>
+    </div>
+    <section class="card"><div style="padding:14px 18px"><b>Materiales enviados</b></div>
+      <div class="tbl-wrap"><table class="tbl" id="t"><thead><tr><th data-sort>Proveedor</th><th class="num" data-sort>Materiales</th><th class="num" data-sort>Total estimado</th><th>Estado</th></tr></thead><tbody></tbody></table></div></section>
+    <div class="g2 grid">
+      <div class="note info"><span data-i="info"></span><span><b>Este pedido no implica un pago.</b> LIARD no cobra ni intermedia: la compra la cerrás con cada proveedor.</span></div>
+      <div class="note warn"><span data-i="alert"></span><span><b>Los importes son estimados.</b> El precio final es el de la oferta que te mande cada proveedor.</span></div>
+    </div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, money } = App;
+  if (Q('estado') === 'error') { $('#err').hidden = false; $('#ok').hidden = true; App.icons(); return; }
+  const r = [['Materiales del Centro', 10, 6149670], ['Distribuidora Litoral', 6, 1804150], ['Eléctrica Patagónica', 3, 1014340]];
+  $('#t tbody').innerHTML = r.map(x => `<tr data-href="d-pedido-proveedores.html"><td class="b">${x[0]}</td><td class="num">${x[1]}</td><td class="num">${money(x[2])}</td><td><span class="badge warn">Esperando oferta</span></td></tr>`).join('');
+  $('#tot').textContent = money(r.reduce((a, x) => a + x[2], 0));
+  App.icons();
+})();
+</script>
+</body>
+</html>

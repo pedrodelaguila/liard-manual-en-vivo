@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Armado del BOM · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .ab-title h1 { font-size: 2rem; font-weight: 640; letter-spacing: -0.045em; }
+  .ab-title .sub { font-size: 1.111rem; color: var(--muted-foreground); margin-top: 2px; }
+  .steps .done .s { color: var(--success-foreground); }
+  .ex-grid { display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr; gap: 10px; align-items: start; margin-top: 16px; }
+  .ex-ill { background: rgba(245,245,245,.85); border-radius: 18px; min-height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px; font-size: .778rem; }
+  .ex-arrow { align-self: center; color: var(--muted-foreground); margin-top: -40px; }
+  .ex-cap { display: flex; gap: 10px; margin-top: 12px; }
+  .ex-cap .n { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-10); color: var(--primary); display: grid; place-items: center; font-size: .667rem; font-weight: 700; flex: none; }
+  .ex-cap .t { font-weight: 600; }
+  .ex-cap p { font-size: .778rem; color: var(--muted-foreground); margin-top: 2px; }
+  .ex-out { display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 14px; font-size: .889rem; }
+  .ex-chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--border); background: #fff; padding: 4px 10px; font-size: .722rem; }
+  .ex-kv { display: grid; grid-template-columns: auto auto; gap: 2px 18px; font-size: .722rem; }
+  .ka { border: 1px dashed var(--warning); background: var(--warning-surface); color: var(--warning-foreground); border-radius: 999px; padding: 0 6px; }
+  .ab-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ab-bar h2 { font-size: 1.611rem; font-weight: 640; letter-spacing: -0.04em; margin-right: auto; }
+  .ab-bar .input-ic { width: 380px; }
+  .ur { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; background: #fff; }
+  .ur button { width: 38px; height: 38px; border: 0; background: none; border-radius: 999px; display: grid; place-items: center; }
+  .ur button[disabled] { opacity: .35; }
+  .save-st { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: .833rem; color: var(--muted-foreground); }
+  .save-st.dirty { color: var(--warning-foreground); border-color: rgba(245,158,11,.45); background: var(--warning-surface); }
+  .wks { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .lst { overflow: hidden; }
+  .lst-scroll { max-height: 720px; overflow-y: auto; }
+  .grp-h { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; cursor: pointer; font-weight: 600; font-size: .833rem; }
+  .grp-h .chev { transition: transform .15s; }
+  .grp.closed .grp-h .chev { transform: rotate(-90deg); }
+  .grp.closed .grp-b { display: none; }
+  .grp .bar { height: 4px; margin: 0 16px 6px 38px; }
+  .grp-b { padding: 0 8px 8px; }
+  .itm { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: .833rem; }
+  .itm:hover { background: var(--muted); }
+  .itm.on { background: var(--primary-10); }
+  .itm input { width: 16px; height: 16px; accent-color: var(--primary); margin: 0; flex: none; }
+  .itm .tx { font-family: var(--mono); font-size: .778rem; }
+  .pill-n { min-width: 20px; height: 20px; border-radius: 999px; background: var(--warning-surface); color: var(--warning-foreground); border: 1px solid rgba(245,158,11,.4); font-size: .667rem; font-weight: 700; display: inline-grid; place-items: center; padding: 0 6px; }
+  .pill-n.ok { background: rgba(0,153,107,.1); color: var(--success-foreground); border-color: rgba(0,153,107,.3); }
+  .bulk { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--landing-volt-soft); flex-wrap: wrap; }
+  .ed-h { padding: 22px 26px 0; }
+  .ed-h .crumb { font-size: .833rem; color: var(--muted-foreground); }
+  .ed-h h3 { font-size: 1.444rem; font-weight: 640; letter-spacing: -0.035em; margin-top: 2px; }
+  .ed-sec { padding: 18px 26px; border-top: 1px solid var(--border-70); }
+  .ed-sec:first-of-type { border-top: 0; }
+  .ed-sec .st { font-size: .722rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 10px; }
+  .attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .field.miss .select { border-color: var(--warning); border-style: dashed; background-color: var(--warning-surface); }
+  .field.miss > label::after { content: ' · obligatorio'; color: var(--warning-foreground); font-weight: 500; font-size: .722rem; }
+  .board-chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: .778rem; background: #fff; }
+  .alt-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: 18px; cursor: pointer; background: #fff; }
+  .alt-card:hover { border-color: rgba(0,88,190,.35); }
+  .alt-card.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); background: var(--landing-volt-soft); }
+  .alt-card .rad { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--secondary-600); flex: none; margin-top: 2px; }
+  .alt-card.on .rad { border-color: var(--primary); box-shadow: inset 0 0 0 4px #fff; background: var(--primary); }
+  .orig { background: rgba(245,245,245,.85); border-radius: 18px; padding: 14px 16px; }
+  .fb-grp td { background: var(--muted); font-weight: 600; font-size: .778rem; }
+  .fb .stepper-num { height: 32px; }
+  .fb .stepper-num button { width: 28px; height: 30px; }
+  .fb .stepper-num input { width: 44px; font-size: .833rem; }
+  .tot { display: flex; justify-content: flex-end; gap: 28px; padding: 16px 24px; border-top: 1px solid var(--border); font-size: .889rem; }
+  .tot b { font-size: 1.111rem; }
+  .brd { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; cursor: pointer; }
+  .brd:hover { background: var(--muted); }
+  .brd.on { background: #fff; box-shadow: var(--shadow-selected); outline: 1px solid var(--border-70); }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page">
+  <header class="panel col gap-16">
+    <div class="row top between">
+      <div class="ab-title"><h1>Armado del BOM</h1><div class="sub">Edificio Central Torre A</div></div>
+    </div>
+    <nav class="steps" id="steps" aria-label="Pasos del armado"></nav>
+  </header>
+
+  <section class="card pad" id="explainer" data-collapsible></section>
+
+  <div id="step-body"></div>
+</div>
+
+<div class="modal" id="lote-marca"><form class="dialog" id="lm-form" data-validate>
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Marca en lote</h2><p id="lm-sub">La misma marca para las líneas seleccionadas.</p></div>
+  <div class="dialog-b">
+    <div class="field"><label for="lm-brand">Marca</label><select class="select" id="lm-brand" required><option value="">Elegí una marca</option></select><span class="err-msg">Elegí una marca o «Sin preferencia».</span></div>
+    <div class="field"><label>Aplicar en</label><div class="seg sm" data-choice><button type="button" class="on" data-v="board">Solo este tablero</button><button type="button" data-v="all">Todos los tableros</button></div></div>
+  </div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary">Aplicar marca</button></div>
+</form></div>
+<div class="modal" id="lote-gama"><form class="dialog" id="lg-form" data-validate>
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Gama en lote</h2><p id="lg-sub">La misma marca y gama para las líneas seleccionadas.</p></div>
+  <div class="dialog-b">
+    <div class="field"><label for="lg-brand">Marca</label><select class="select" id="lg-brand" required><option value="">Elegí una marca</option></select><span class="err-msg">Elegí una marca primero.</span></div>
+    <div class="field"><label for="lg-gama">Gama</label><select class="select" id="lg-gama"><option>Cualquier gama</option></select></div>
+  </div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary">Aplicar gama</button></div>
+</form></div>
+<div class="modal" id="alt-mano"><form class="dialog" id="am-form" data-validate>
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Alternativa a mano</h2><p id="am-sub">Otro componente que cumple la misma función, para cotizarlo al lado del original.</p></div>
+  <div class="dialog-b">
+    <div class="field"><label for="am-base">Componente base de la alternativa</label><select class="select" id="am-base" required><option value="">Elegí el componente base…</option></select><span class="err-msg">Elegí el componente base.</span></div>
+    <div class="field"><label for="am-brand">Marca</label><select class="select" id="am-brand" required><option value="">Elegí una marca</option></select><span class="err-msg">Elegí una marca.</span></div>
+    <div class="field"><label for="am-spec">Especificación</label><input class="input" id="am-spec" required placeholder="Ej: 2 polos · 16 A · curva C · 6 kA"><span class="err-msg">Completá la especificación: sin ella no se cotiza.</span></div>
+  </div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary">Guardar alternativa</button></div>
+</form></div>
+<div class="modal" id="bulk-alt"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="ba-title">¿Usar todas las propuestas?</h2><p id="ba-text"></p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="ba-ok">Usar las propuestas</button></div>
+</div></div>
+<div class="modal" id="no-listo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>El BOM todavía no está listo.</h2><p id="nl-text"></p></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-href="d-cotizacion.html">Solicitar cotización igual</button><button class="btn btn-primary" id="nl-fix">Completar primero</button></div>
+</div></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const AI_OFF = Q('estado') === 'ia-no-disponible';
+  const ATTR = {
+    'Interruptor termomagnético': ['Polos', 'Corriente nominal', 'Curva de disparo', 'Poder de corte'],
+    'Interruptor diferencial': ['Polos', 'Corriente nominal', 'Sensibilidad', 'Clase'],
+    'Protector de sobretensión': ['Polos', 'Corriente máxima', 'Tipo'],
+    'Interruptor automático en caja moldeada': ['Polos', 'Corriente nominal', 'Poder de corte', 'Regulación térmica'],
+    'Contactor': ['Polos', 'Corriente nominal', 'Tensión de bobina'], 'Guardamotor': ['Rango de regulación'], 'Relé térmico': ['Rango de regulación'],
+    'Relé auxiliar': ['Contactos', 'Tensión de bobina', 'Montaje'], 'Temporizador': ['Función', 'Tensión'],
+    'Bornera de paso': ['Sección', 'Montaje'], 'Bornera de tierra': ['Sección', 'Color'], 'Riel DIN': ['Ancho', 'Largo'],
+    'Gabinete metálico': ['Medidas', 'Protección'], 'Gabinete modular': ['Módulos', 'Instalación'],
+    'Fuente de alimentación': ['Tensión de salida', 'Corriente', 'Montaje'], 'Transformador de mando': ['Tensiones', 'Potencia'],
+  };
+  const MISSING_OPTS = { 'Regulación térmica': ['0,7–1 In (112–160 A)', '0,8–1 In (128–160 A)', 'Fija'], 'Montaje': ['Zócalo para riel DIN', 'Enchufable en base', 'Fijación a panel'] };
+  const ALT_VALS = { 'Polos': ['1 polo', '2 polos', '3 polos', '4 polos'], 'Curva de disparo': ['curva B', 'curva C', 'curva D'], 'Poder de corte': ['4,5 kA', '6 kA', '10 kA', '36 kA'], 'Clase': ['clase AC', 'clase A'] };
+  const GAMAS = [{ Schneider: 'Acti9', ABB: 'S200', Siemens: '5SL', WEG: 'MDW' }, { Schneider: 'TeSys D', ABB: 'AF', Siemens: 'Sirius', WEG: 'CWM' }, { Schneider: 'Zelio', ABB: 'CR-M', Siemens: 'Sirius', Finder: 'Serie 40' }, { Zoloda: 'SK', Steck: 'Bornes SB', Legrand: 'Viking', Genrod: '' }, { Genrod: 'Serie 9000', Schneider: 'Kaedra', Legrand: 'Atlantic', Steck: 'Gabinetes' }, { Siemens: 'SITOP', Schneider: 'Phaseo', WEG: 'TM', ABB: 'CP-E' }];
+  const BRANDS = ['Schneider', 'ABB', 'Siemens', 'WEG', 'Finder', 'Zoloda', 'Genrod', 'Legrand', 'Steck'];
+  const BOARDS = ['TG Principal', 'TS Servicios', 'TS Cocheras', 'TS Piso tipo', 'TS Bombas', 'TS Ascensores'];
+  const FILE = { 'TG Principal': 'TG-Principal.dxf', 'TS Servicios': 'TS-Servicios.dxf', 'TS Cocheras': 'TS-Cocheras.dxf', 'TS Piso tipo': 'TS-Piso-Tipo.dxf', 'TS Bombas': 'TS-Bombas.dwg', 'TS Ascensores': 'TS-Ascensores.pdf', 'En todos los tableros': 'Varios' };
+  const PLAN_ID = { 'TG Principal': 'tg', 'TS Servicios': 'ts-serv', 'TS Cocheras': 'ts-coch', 'TS Piso tipo': 'ts-piso', 'TS Bombas': 'ts-bomb', 'TS Ascensores': 'ts-asc' };
+
+  /* ---------- Estado ---------- */
+  let S = {
+    lines: L.bom.map(l => {
+      const names = ATTR[l.base] || [];
+      const parts = l.spec.split(' · ');
+      return { id: l.id, cat: l.cat, base: l.base, text: l.text, qty: l.qty, brand: l.brand, gama: l.gama, price: l.price, boards: l.boards,
+        group: l.boards === 'Todos los tableros' ? 'En todos los tableros' : l.boards.split(', ')[0], attrs: names.map((n, i) => ({ n, v: parts[i] || null })) };
+    }),
+    alts: {},
+  };
+  const specOf = l => l.attrs.map(a => a.v).filter(Boolean).join(' · ');
+  // LIARD ya completó una alternativa por componente (salvo sin IA)
+  const altOptions = l => {
+    const map = GAMAS[l.cat]; const brands = Object.keys(map).filter(b => b !== l.brand).slice(0, 2);
+    return brands.map((b, i) => ({ brand: b, gama: map[b], base: l.base, spec: specOf(l), price: Math.round(l.price * (i ? 1.04 : .93) / 10) * 10, src: 'liard' }));
+  };
+  if (!AI_OFF) S.lines.forEach(l => { S.alts[l.id] = altOptions(l)[0]; });
+  const hist = [], fut = [];
+  const snap = () => JSON.stringify(S);
+  function commit(fn) { hist.push(snap()); fut.length = 0; fn(); dirty(); renderAll(); }
+  function undo() { if (!hist.length) return; fut.push(snap()); S = JSON.parse(hist.pop()); dirty(); renderAll(); toast('Deshiciste el último cambio.'); }
+  function redo() { if (!fut.length) return; hist.push(snap()); S = JSON.parse(fut.pop()); dirty(); renderAll(); toast('Rehiciste el cambio.'); }
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    e.preventDefault(); if (e.shiftKey) redo(); else undo();
+  });
+  let saved = true, savedAt = 'recién', saveTimer = null;
+  function dirty() {
+    saved = false; renderSave();
+    if (step !== 'final') { clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (pendingLines().length && step === 'identificar') { saved = true; savedAt = 'recién'; } else { saved = true; savedAt = 'recién'; } renderSave(); }, 1400); }
+  }
+  const missingOf = l => l.attrs.filter(a => !a.v);
+  const pendingLines = () => S.lines.filter(l => missingOf(l).length);
+  const L_ = id => S.lines.find(l => l.id === id);
+  const boardQty = (l, b) => { if (l.boards === 'Todos los tableros') return Math.max(1, Math.round(l.qty / 6)); const bs = l.boards.split(', '); return bs.includes(b) ? Math.max(1, Math.round(l.qty / bs.length)) : 0; };
+  const boardsReady = () => BOARDS.filter(b => !S.lines.some(l => missingOf(l).length && (l.group === b || l.boards === 'Todos los tableros'))).length;
+
+  /* ---------- Pasos ---------- */
+  let step = ['identificar', 'alternativas', 'final'].includes(Q('paso')) ? Q('paso') : 'identificar';
+  function renderSteps() {
+    const p = pendingLines().length, alts = Object.values(S.alts).filter(Boolean).length;
+    const st = [
+      ['identificar', 'Identificar y completar', p ? (p === 1 ? '1 línea por completar' : p + ' líneas por completar') : 'Listo', !p],
+      ['alternativas', 'Alternativas', AI_OFF && !alts ? 'Opcional' : alts ? alts + ' con alternativa' : 'Opcional', false],
+      ['final', 'BOM final', boardsReady() + ' de ' + BOARDS.length + ' tableros listos', false]];
+    $('#steps').innerHTML = st.map((s, i) => `<div class="${s[0] === step ? 'on' : ''} ${s[3] && s[0] !== step ? 'done' : ''}" data-step-go="${s[0]}" role="button" tabindex="0" aria-current="${s[0] === step ? 'step' : 'false'}"><span class="n">${s[3] && s[0] !== step ? I('check') : i + 1}</span><div><div class="t">${s[1]}</div><div class="s">${s[2]}</div></div></div>`).join('');
+  }
+  $('#steps').addEventListener('click', e => { const g = e.target.closest('[data-step-go]'); if (g) goStep(g.dataset.stepGo); });
+  function goStep(s) { step = s; App.setParam('paso', s); renderAll(); window.scrollTo({ top: 0 }); }
+
+  /* ---------- Explicación del paso ---------- */
+  const EXPL = {
+    identificar: { d: 'Acá le decís a LIARD qué es cada cosa que encontró en los planos. Los proveedores venden componentes, no textos de un plano: sin este paso no hay nada que cotizar.',
+      ills: [`<span class="xs muted row gap-4">${I('file')}TS-Servicios.dxf</span><span class="ex-chip mono">ITM 2x16A</span>`, `<span class="ex-chip mono">ITM 2x16A</span><span class="ex-chip" style="border-color:var(--primary);background:var(--primary-10)">Interruptor termomagnético</span>`, `<div class="ex-kv"><span class="muted">Polos</span><span>2</span><span class="muted">Corriente nominal</span><span>16 A</span><span class="muted">Curva de disparo</span><span>C</span><span class="muted">Poder de corte</span><span><span class="ka">¿kA?</span></span></div>`],
+      caps: [['LIARD lee los planos', 'Encuentra cada símbolo y el texto que lo acompaña, como «ITM 2×16A», y lo pone en la lista de la izquierda.'], ['Vos elegís qué componente es', 'Indicás el componente base; si LIARD sugiere uno, lo confirmás o lo cambiás. Un texto repetido se resuelve una sola vez.'], ['Completás los datos que faltan', 'Lo que se pudo leer y los valores por defecto ya vienen cargados: completás solo lo marcado, como el poder de corte.']],
+      out: 'Al terminar, cada texto del plano es un componente con todos sus datos, y el paso «Identificar y completar» de arriba queda en «Listo», con su tilde.' },
+    alternativas: { d: 'Opcional. Además del componente que pide el plano, se cotiza otro equivalente para comparar. LIARD ya completó una alternativa por componente: revisalas y cambiá las que no te sirvan.',
+      ills: [`<span class="ex-chip">Termomagnético 2P 16A · Schneider</span>`, `<span class="ex-chip">Original</span><span class="ex-chip" style="border-color:var(--primary);background:var(--primary-10)">+ alternativa · ABB S200</span>`, `<div class="row gap-6"><span class="ex-chip">Modelo A</span><span class="ex-chip">Modelo B</span></div>`],
+      caps: [['Partís de cada componente', 'Los que identificaste en el paso anterior, con su marca si la tienen.'], ['Revisás la alternativa', 'LIARD ya completó una equivalente que venden tus proveedores (de la misma marca, si la línea tiene una). La dejás, la cambiás o la quitás.'], ['Comparás en la cotización', 'El original y la alternativa aparecen uno al lado del otro.']],
+      out: 'Al terminar, cada componente que quieras comparar tiene su alternativa. Los que no, se cotizan solo con el original.' },
+    final: { d: 'Es el BOM que se va a cotizar, tablero por tablero. Revisá que las cantidades y los datos estén bien antes de pedir precios.',
+      ills: [`<div class="col gap-4" style="width:180px">${[['TG Principal', 0], ['TS Servicios', 0], ['TS Bombas', 1]].map(x => `<span class="ex-chip row gap-6">${x[1] ? `<span style="color:var(--success)">${I('check')}</span>` : `<span style="color:var(--destructive)">${I('alert-circle')}</span>`}${x[0]}</span>`).join('')}</div>`, `<span class="ex-chip">Termomagnético 2P 16A <b style="margin-left:10px">× 12</b></span>`, `<span class="btn btn-primary btn-sm">${I('arrow-ur')}Solicitar cotización</span>`],
+      caps: [['Recorrés los tableros', 'A la izquierda está cada tablero del proyecto. El tilde verde indica que ya no tiene líneas pendientes.'], ['Corregís lo que haga falta', 'En cada línea ajustás la cantidad, la marca y la especificación, o agregás componentes que el plano no dibuja.'], ['Pedís la cotización', 'LIARD busca cada componente en los catálogos de los proveedores.']],
+      out: 'Al terminar, todos los tableros tienen el tilde verde y el BOM está listo para pedir la cotización.' },
+  };
+  function renderExpl() {
+    const e = EXPL[step]; const c = $('#explainer'); const closed = c.classList.contains('closed');
+    c.innerHTML = `<div class="row between top"><div><div class="b">Qué vas a hacer en este paso</div><p class="muted" style="margin-top:4px">${e.d}</p></div><button class="btn btn-ghost btn-sm" data-collapse>${closed ? 'Mostrar ' + I('chev-d') : 'Ocultar ' + I('chev-d', 'rot180')}</button></div>
+      <div class="ex-body" ${closed ? 'hidden' : ''}><div class="ex-grid">${e.ills.map((h, i) => `<div><div class="ex-ill">${h}</div><div class="ex-cap"><span class="n">${i + 1}</span><div><div class="t">${e.caps[i][0]}</div><p>${e.caps[i][1]}</p></div></div></div>${i < 2 ? `<span class="ex-arrow">${I('chev-r')}</span>` : ''}`).join('')}</div>
+      <div class="ex-out"><span style="color:var(--primary)">${I('flag')}</span><span>${e.out}</span></div></div>`;
+  }
+  $('#explainer').addEventListener('click', e => { if (e.target.closest('[data-collapse]')) setTimeout(() => { renderExpl(); App.report(); }, 0); });
+
+  /* ---------- Barra superior del paso ---------- */
+  function renderSave() {
+    const b = $('#save-st'); if (!b) return;
+    if (step === 'final') { b.outerHTML = saveBtn(); return; }
+    b.className = 'save-st' + (saved ? '' : ' dirty');
+    b.innerHTML = saved ? I('check') + 'Guardado · ' + savedAt : I('loader', 'spin') + 'Cambios sin guardar';
+    const u = $('#btn-undo'), r = $('#btn-redo'); if (u) { u.disabled = !hist.length; r.disabled = !fut.length; }
+  }
+  const saveBtn = () => saved ? `<span class="save-st" id="save-st">${I('save')}Guardado</span>` : `<button class="btn btn-outline" id="save-st" title="Guardar los cambios del BOM.">${I('save')}Guardar cambios</button>`;
+  function topBar(title, left, right) {
+    return `<div class="ab-bar mb-16"><h2>${title}</h2>${left}
+      <span class="ur"><button id="btn-undo" aria-label="Deshacer (Ctrl+Z)" title="Deshacer (Ctrl+Z)" ${hist.length ? '' : 'disabled'}>${I('undo', 'ic-4')}</button><button id="btn-redo" aria-label="Rehacer (Ctrl+Shift+Z)" title="Rehacer (Ctrl+Shift+Z)" ${fut.length ? '' : 'disabled'}>${I('redo', 'ic-4')}</button></span>
+      ${step === 'final' ? saveBtn() : `<span class="save-st ${saved ? '' : 'dirty'}" id="save-st">${saved ? I('check') + 'Guardado · ' + savedAt : I('loader', 'spin') + 'Cambios sin guardar'}</span>`}${right}</div>`;
+  }
+
+  /* ---------- Paso 1: Identificar ---------- */
+  let sel = null, checked = new Set(), qText = '', closedG = new Set();
+  const startBoard = Object.keys(PLAN_ID).find(k => PLAN_ID[k] === Q('plano'));
+  function groupsOf(lines) {
+    const order = BOARDS.concat(['En todos los tableros']);
+    return order.map(g => ({ g, lines: lines.filter(l => l.group === g) })).filter(x => x.lines.length);
+  }
+  function renderIdentify() {
+    const pend = pendingLines();
+    if (sel == null) { const first = (startBoard && S.lines.find(l => l.group === startBoard)) || pend[0] || S.lines[0]; sel = first.id; }
+    const vis = S.lines.filter(l => !qText || (l.text + ' ' + l.base + ' ' + l.group).toLowerCase().includes(qText));
+    const nSel = checked.size;
+    const list = `<section class="card lst">
+      ${nSel ? `<div class="bulk"><b class="sm">${nSel} ${nSel === 1 ? 'línea' : 'líneas'}</b><span class="grow"></span><button class="btn btn-outline btn-sm" data-open="lote-marca">${I('tag')}Marca en lote</button><button class="btn btn-outline btn-sm" data-open="lote-gama">${I('layers')}Gama en lote</button><button class="btn btn-ghost btn-icon sm" data-clear aria-label="Soltar la selección y cerrar esta barra">${I('x', 'ic-4')}</button></div>`
+        : `<div class="bulk" style="background:#fff"><span class="xs muted grow">Elegí varias líneas para cambiarles la marca o la gama de una vez.</span></div>`}
+      <div class="lst-scroll">${groupsOf(vis).map(G => {
+        const p = G.lines.filter(l => missingOf(l).length).length; const all = S.lines.filter(l => l.group === G.g).length;
+        return `<div class="grp ${closedG.has(G.g) ? 'closed' : ''}"><div class="grp-h" data-grp="${G.g}">${I('chev-d', 'chev')}<span class="grow trunc">${FILE[G.g] === 'Varios' ? G.g : FILE[G.g]}</span><span class="pill-n ${p ? '' : 'ok'}">${p || I('check')}</span></div>
+          <div class="bar blue"><i style="width:${(all - p) / all * 100}%"></i></div>
+          <div class="grp-b">${G.lines.map(l => `<div class="itm ${l.id === sel ? 'on' : ''}" data-line="${l.id}"><input type="checkbox" ${checked.has(l.id) ? 'checked' : ''} aria-label="Seleccionar ${l.text}"><div class="grow" style="min-width:0"><div class="tx trunc">${l.text}</div><div class="xs muted trunc">${l.base}${l.brand ? ' · ' + l.brand : ''}</div></div>${missingOf(l).length ? `<span style="color:var(--warning-foreground)" title="Falta: ${missingOf(l).map(a => a.n).join(', ')}">${I('alert-circle', 'ic-4')}</span>` : `<span style="color:var(--success)">${I('check-circle', 'ic-4')}</span>`}</div>`).join('')}</div></div>`;
+      }).join('') || '<div class="empty" style="padding:24px"><div class="b sm">No hay nada que coincida.</div></div>'}</div></section>`;
+    const l = L_(sel);
+    const miss = missingOf(l);
+    const bases = Array.from(new Set(L.bom.map(x => x.base)));
+    const brandOpts = BRANDS.concat(['Sin preferencia']);
+    const gamas = Array.from(new Set(Object.values(GAMAS[l.cat]).concat(L.bom.filter(x => x.brand === l.brand).map(x => x.gama)))).filter(Boolean);
+    const boards = l.boards === 'Todos los tableros' ? BOARDS : l.boards.split(', ');
+    const nextP = pend.find(x => x.id !== l.id);
+    const editor = `<section class="card" style="overflow:hidden">
+      <div class="ed-h"><div class="crumb">${L.cats[l.cat]} · ${FILE[l.group] === 'Varios' ? 'En todos los tableros' : FILE[l.group]}</div><div class="row between top"><h3>${l.base}</h3>
+        ${l.group !== 'En todos los tableros' ? `<button class="btn btn-outline btn-sm" data-href="d-plano.html?plano=${PLAN_ID[l.group]}" title="Ver en el plano · ${FILE[l.group]}">${I('scan')}Ver en el plano</button>` : ''}</div>
+        <div class="row gap-8 mt-8"><span class="xs muted">Texto del plano:</span><span class="tagmono">${l.text}</span>${miss.length ? `<span class="badge warn">${I('alert-circle')}Falta: ${miss.map(a => a.n.toLowerCase()).join(', ')}</span>` : `<span class="badge ok">${I('check-circle')}Completa</span>`}</div></div>
+      <div class="ed-sec" style="border-top:0"><div class="st">¿Qué componente es?</div>
+        <div class="row gap-8"><select class="select" id="ed-base" aria-label="Componente base de «${l.text}»">${bases.map(b => `<option ${b === l.base ? 'selected' : ''}>${b}</option>`).join('')}</select><span class="badge ai nowrap">${I('sparkles')}LIARD sugiere</span></div></div>
+      <div class="ed-sec"><div class="st">Sus atributos · ${l.attrs.filter(a => a.v).length} de ${l.attrs.length} cargados</div>
+        <div class="attrs">${l.attrs.map((a, i) => {
+          const opts = Array.from(new Set([a.v].concat(MISSING_OPTS[a.n] || ALT_VALS[a.n] || []).filter(Boolean)));
+          return `<div class="field ${a.v ? '' : 'miss'}"><label for="at-${i}">${a.n}</label><select class="select sm" id="at-${i}" data-attr="${i}">${a.v ? '' : `<option value="">¿${a.n === 'Poder de corte' ? 'kA' : a.n}?</option>`}${opts.map(o => `<option ${o === a.v ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+        }).join('')}</div>
+        ${miss.length ? `<div class="xs mt-8" style="color:var(--warning-foreground)">Con ella se cargan los datos del componente: sin ${miss.length === 1 ? 'este dato' : 'estos datos'} la línea no se cotiza.</div>` : ''}</div>
+      <div class="ed-sec"><div class="st">Datos de la línea</div>
+        <div class="grid g3" style="align-items:end">
+          <div class="field"><label>Cantidad</label><div><span class="stepper-num"><button data-step="-1" aria-label="Restar uno">${I('minus')}</button><input id="ed-qty" type="number" min="1" value="${l.qty}" aria-label="Cantidad de ${l.text}"><button data-step="1" aria-label="Sumar uno">${I('plus')}</button></span></div></div>
+          <div class="field"><label for="ed-brand">Marca <span class="xs muted" style="font-weight:400">obligatorio · elegí una o «Sin preferencia»</span></label><select class="select sm" id="ed-brand">${brandOpts.map(b => `<option ${b === l.brand ? 'selected' : ''}>${b}</option>`).join('')}</select></div>
+          <div class="field"><label for="ed-gama">Gama</label><select class="select sm" id="ed-gama"><option value="">Cualquier gama</option>${gamas.map(g => `<option ${g === l.gama ? 'selected' : ''}>${g}</option>`).join('')}</select></div></div></div>
+      <div class="ed-sec"><div class="st">En qué tableros aparece</div><div class="row wrap gap-6">${boards.map(b => `<span class="board-chip">${b} <b class="mono">×${boardQty(l, b)}</b></span>`).join('')}</div></div>
+      <div class="card-f" style="justify-content:space-between"><span class="xs muted">${pend.length ? pend.length + (pend.length === 1 ? ' línea por completar' : ' líneas por completar') : 'Todo identificado'}</span>
+        ${nextP ? `<button class="btn btn-primary btn-sm" data-line="${nextP.id}">Ir a la siguiente pendiente ${I('chev-r')}</button>` : ''}</div>
+    </section>`;
+    $('#step-body').innerHTML = topBar('Identificar y completar',
+      `<div class="input-ic">${I('search')}<input class="input search" id="q-id" placeholder="Buscar texto, tablero o componente..." aria-label="Buscar texto, tablero o componente" value="${qText}"></div>
+       <span class="back" data-href="d-proyecto.html">${I('arrow-l')}Volver al proyecto</span>`,
+      `<button class="btn btn-cta" data-step-go2="alternativas">Siguiente: Alternativas ${I('chev-r')}</button>`) +
+      (pend.length ? '' : `<div class="note ok mb-16">${I('check-circle')}<span>Todo está identificado y con sus datos. Seguí con Alternativas: LIARD ya las completa solas.</span></div>`) +
+      `<div class="wks">${list}${editor}</div>`;
+    if (focusQ) { const q = $('#q-id'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); focusQ = false; }
+  }
+  let focusQ = false;
+  $('#step-body').addEventListener('input', e => {
+    if (e.target.id === 'q-id') { qText = e.target.value.toLowerCase(); focusQ = true; renderIdentify(); }
+    if (e.target.id === 'ed-qty') { const v = Math.max(1, +e.target.value || 1); const id = sel; clearTimeout(qtyT); qtyT = setTimeout(() => commit(() => { L_(id).qty = v; }), 350); }
+    if (e.target.dataset.fq) { const v = Math.max(0, +e.target.value || 0); const id = +e.target.dataset.fq; clearTimeout(qtyT); qtyT = setTimeout(() => commit(() => { L_(id).qty = v; }), 350); }
+  });
+  let qtyT = null;
+  $('#step-body').addEventListener('change', e => {
+    const t = e.target, l = L_(sel);
+    if (t.dataset.attr != null) {
+      const i = +t.dataset.attr, v = t.value || null, wasMissing = missingOf(l).length;
+      commit(() => { l.attrs[i].v = v; });
+      if (wasMissing && !missingOf(L_(sel)).length) toast('Listo: «' + l.text + '» quedó completa. Deshacé con Ctrl+Z.');
+      if (!pendingLines().length) toast('Todo está identificado y con sus datos. El paso «Identificar y completar» quedó en «Listo».');
+    }
+    if (t.id === 'ed-base') commit(() => { l.base = t.value; l.attrs = (ATTR[t.value] || []).map(n => ({ n, v: null })); });
+    if (t.id === 'ed-brand') commit(() => { l.brand = t.value; l.gama = ''; });
+    if (t.id === 'ed-gama') commit(() => { l.gama = t.value; });
+    if (t.matches('.itm input')) { const id = +t.closest('[data-line]').dataset.line; if (t.checked) checked.add(id); else checked.delete(id); renderIdentify(); }
+  });
+  $('#step-body').addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('#btn-undo')) return undo();
+    if (t.closest('#btn-redo')) return redo();
+    const g2 = t.closest('[data-step-go2]'); if (g2) return goStep(g2.dataset.stepGo2);
+    if (t.closest('[data-clear]')) { checked.clear(); return renderIdentify(); }
+    const gh = t.closest('[data-grp]'); if (gh) { const g = gh.dataset.grp; if (closedG.has(g)) closedG.delete(g); else closedG.add(g); return renderIdentify(); }
+    const it = t.closest('[data-line]'); if (it && !t.matches('input')) { sel = +it.dataset.line; return renderIdentify(); }
+    if (t.closest('#save-st') && step === 'final' && !saved) { saved = true; toast('BOM guardado.'); return renderFinal(); }
+    const al = t.closest('[data-alt-line]'); if (al) { altSel = +al.dataset.altLine; return renderAlts(); }
+    const ac = t.closest('[data-alt-pick]'); if (ac) { const k = ac.dataset.altPick; const line = L_(altSel); commit(() => { S.alts[altSel] = k === 'none' ? null : altOptions(line)[+k]; }); toast(k === 'none' ? 'Seguís sin alternativa en «' + line.text + '»: se cotiza como está.' : 'Listo: se cotiza también la alternativa.'); return; }
+    const bk = t.closest('[data-bulk-alt]'); if (bk) return askBulkAlt(bk.dataset.bulkAlt);
+    const bd = t.closest('[data-board]'); if (bd) { finBoard = bd.dataset.board; return renderFinal(); }
+    if (t.closest('#btn-quote')) return requestQuote();
+    if (t.closest('#btn-csv')) return toast('Se descargó «BOM Edificio Central Torre A.csv».');
+  });
+
+  // Marca y gama en lote
+  const fillBrands = (sel, extra) => { sel.innerHTML = '<option value="">Elegí una marca</option>' + BRANDS.concat(extra ? ['Sin preferencia'] : []).map(b => `<option>${b}</option>`).join(''); };
+  fillBrands($('#lm-brand'), true); fillBrands($('#lg-brand'), false); fillBrands($('#am-brand'), true);
+  document.addEventListener('click', e => { const o = e.target.closest('[data-open="lote-marca"],[data-open="lote-gama"]'); if (o) { const n = checked.size; $('#lm-sub').textContent = 'La misma marca para ' + (n === 1 ? 'la línea seleccionada' : 'las ' + n + ' líneas seleccionadas') + '.'; $('#lg-sub').textContent = 'La misma marca y gama para ' + (n === 1 ? 'la línea seleccionada' : 'las ' + n + ' líneas seleccionadas') + '.'; } });
+  $('#lg-brand').addEventListener('change', () => {
+    const b = $('#lg-brand').value; const cats = new Set([...checked].map(id => L_(id).cat));
+    const gs = Array.from(new Set([...cats].map(c => GAMAS[c][b]).filter(Boolean)));
+    $('#lg-gama').innerHTML = '<option>Cualquier gama</option>' + (gs.length ? gs.map(g => `<option>${g}</option>`).join('') : '<option disabled>Sin gamas para esta marca</option>');
+  });
+  $('#lm-form').addEventListener('valid', () => {
+    const b = $('#lm-brand').value, n = checked.size;
+    commit(() => { checked.forEach(id => { const l = L_(id); l.brand = b; l.gama = ''; }); });
+    toast((b === 'Sin preferencia' ? 'Sin preferencia de marca' : b) + ' en ' + n + (n === 1 ? ' línea' : ' líneas') + '. Deshacé con Ctrl+Z.');
+    checked.clear(); renderAll();
+  });
+  $('#lg-form').addEventListener('valid', () => {
+    const b = $('#lg-brand').value, g = $('#lg-gama').value, n = checked.size;
+    commit(() => { checked.forEach(id => { const l = L_(id); l.brand = b; l.gama = g === 'Cualquier gama' ? '' : g; }); });
+    toast(b + (g !== 'Cualquier gama' ? ' · gama ' + g : '') + ' en ' + n + (n === 1 ? ' línea' : ' líneas') + '. Deshacé con Ctrl+Z.');
+    checked.clear(); renderAll();
+  });
+
+  /* ---------- Paso 2: Alternativas ---------- */
+  let altSel = null;
+  function renderAlts() {
+    if (altSel == null) altSel = S.lines[0].id;
+    const l = L_(altSel); const cur = S.alts[altSel]; const opts = AI_OFF ? [] : altOptions(l);
+    const nAlt = Object.values(S.alts).filter(Boolean).length;
+    const list = `<section class="card lst"><div class="bulk" style="background:#fff"><span class="xs muted grow">${nAlt} de ${S.lines.length} componentes con alternativa</span></div><div class="lst-scroll">${L.cats.map((c, ci) => {
+      const ls = S.lines.filter(x => x.cat === ci); if (!ls.length) return '';
+      return `<div class="grp"><div class="grp-h" style="cursor:default"><span class="grow trunc">${c}</span></div><div class="grp-b">${ls.map(x => { const a = S.alts[x.id]; return `<div class="itm ${x.id === altSel ? 'on' : ''}" data-alt-line="${x.id}"><div class="grow" style="min-width:0"><div class="b trunc" style="font-size:.833rem">${x.base}</div><div class="xs muted trunc">${specOf(x) || 'Sin especificación'} · ${x.brand}</div></div>${a ? `<span class="badge ${a.src === 'mano' ? 'info' : 'ok'}" title="Alternativa: ${a.brand} ${a.gama}">${a.src === 'mano' ? 'A mano' : I('check')}</span>` : '<span class="xs muted">—</span>'}</div>`; }).join('')}</div></div>`;
+    }).join('')}</div></section>`;
+    const right = `<section class="card" style="overflow:hidden">
+      <div class="ed-h"><div class="crumb">${L.cats[l.cat]} · ${l.boards}</div><h3>${l.base}</h3><div class="xs muted mt-4">${specOf(l) || 'Sin especificación'} · ${l.qty} unidades</div></div>
+      <div class="ed-sec" style="border-top:0"><div class="st">Hoy se cotiza como</div>
+        <div class="orig row"><span class="icon-tile sm">${I('package')}</span><div class="grow"><div class="b">${l.base} · ${l.brand}${l.gama ? ' ' + l.gama : ''}</div><div class="xs muted">${specOf(l) || 'Sin especificación'}</div></div><span class="badge outline">Original</span>${cur ? `<span class="badge info">+ alternativa</span>` : ''}</div></div>
+      <div class="ed-sec"><div class="st row between"><span>Alternativas que venden tus proveedores</span>${opts.length ? `<span class="badge ai">${I('sparkles')}LIARD sugiere</span>` : ''}</div>
+        ${AI_OFF ? `<div class="note warn mb-8">${I('alert')}<span>No se pudieron traer las alternativas que propone LIARD. Probá recargar la página. Mientras, podés definir una a mano.</span></div>` : ''}
+        <div class="col gap-8">${opts.map((o, i) => { const on = cur && cur.src !== 'mano' && cur.brand === o.brand; return `<div class="alt-card ${on ? 'on' : ''}" data-alt-pick="${i}" role="radio" aria-checked="${on}" tabindex="0"><span class="rad"></span><div class="grow"><div class="b">${o.base} · ${o.brand} ${o.gama}</div><div class="xs muted">${o.spec}</div>${i === 0 ? '<div class="xs mt-4" style="color:var(--primary)">La que completó LIARD</div>' : ''}</div><div class="right"><div class="xs muted">desde</div><div class="b mono">${money(o.price)}</div></div></div>`; }).join('')}
+          ${cur && cur.src === 'mano' ? `<div class="alt-card on" role="radio" aria-checked="true"><span class="rad"></span><div class="grow"><div class="b">${cur.base} · ${cur.brand}</div><div class="xs muted">${cur.spec}</div><div class="xs mt-4" style="color:var(--primary)">definida a mano</div></div><span class="badge info">A mano</span></div>` : ''}
+          <div class="alt-card ${!cur ? 'on' : ''}" data-alt-pick="none" role="radio" aria-checked="${!cur}" tabindex="0"><span class="rad"></span><div class="grow"><div class="b">Sin alternativa</div><div class="xs muted">Se cotiza como está.</div></div></div></div>
+        <button class="btn btn-outline btn-sm mt-12" data-open="alt-mano">${I('pencil')}${cur && cur.src === 'mano' ? 'Definir otra a mano' : 'Definir una a mano'}</button></div>
+    </section>`;
+    $('#step-body').innerHTML = topBar('Alternativas',
+      `<button class="btn btn-outline btn-sm" data-bulk-alt="use" ${AI_OFF ? 'disabled' : ''}>${I('sparkles')}Usar las propuestas</button><button class="btn btn-ghost btn-sm" data-bulk-alt="skip">Seguir sin alternativas</button>
+       <span class="back" data-step-go2="identificar">${I('arrow-l')}Identificar y completar</span>`,
+      `<button class="btn btn-cta" data-step-go2="final">Siguiente: BOM final ${I('chev-r')}</button>`) + `<div class="wks">${list}${right}</div>`;
+    $('#am-sub').textContent = 'Otro componente que cumple la misma función que «' + l.base + ' · ' + l.brand + '», para cotizarlo al lado del original.';
+    $('#am-base').innerHTML = '<option value="">Elegí el componente base…</option>' + Array.from(new Set(L.bom.map(x => x.base))).map(b => `<option ${b === l.base ? 'selected' : ''}>${b}</option>`).join('');
+    $('#am-spec').value = specOf(l);
+  }
+  $('#am-form').addEventListener('valid', () => {
+    const a = { base: $('#am-base').value, brand: $('#am-brand').value, gama: '', spec: $('#am-spec').value.trim(), src: 'mano' };
+    commit(() => { S.alts[altSel] = a; }); toast('Listo: se cotiza también la alternativa que definiste.');
+  });
+  let bulkKind = null;
+  function askBulkAlt(k) {
+    bulkKind = k; const n = S.lines.length;
+    $('#ba-title').textContent = k === 'use' ? '¿Usar todas las propuestas?' : '¿Seguir sin alternativas?';
+    $('#ba-text').textContent = k === 'use' ? 'Se usa la primera propuesta de LIARD en ' + n + ' filas del BOM, en todos los tableros.' : 'Se quitan las alternativas de ' + n + ' filas del BOM, también las que LIARD completó sola, y pasás al BOM final.';
+    $('#ba-ok').textContent = k === 'use' ? 'Usar las propuestas' : 'Quitar y seguir';
+    App.open('bulk-alt');
+  }
+  $('#ba-ok').addEventListener('click', () => {
+    App.close('bulk-alt');
+    if (bulkKind === 'use') { commit(() => { S.lines.forEach(l => { S.alts[l.id] = altOptions(l)[0]; }); }); toast('Listo: ' + S.lines.length + ' filas con la propuesta de LIARD. Deshacé con Ctrl+Z.'); }
+    else { commit(() => { S.alts = {}; }); toast('Seguís sin alternativas: se cotiza solo lo que pide el plano.'); goStep('final'); }
+  });
+
+  /* ---------- Paso 3: BOM final ---------- */
+  let finView = 'board', finBoard = startBoard || 'TS Servicios';
+  function lineRow(l, q) {
+    const m = missingOf(l).length;
+    return `<tr><td><div class="b">${l.base}</div><div class="xs muted mono">${l.text}</div></td><td>${specOf(l) || '<span class="muted">Sin especificación</span>'}${m ? `<div class="xs" style="color:var(--warning-foreground)">${I('alert-circle')} Falta: ${missingOf(l).map(a => a.n.toLowerCase()).join(', ')}</div>` : ''}${S.alts[l.id] ? `<div class="xs" style="color:var(--primary)">+ alternativa: ${S.alts[l.id].brand} ${S.alts[l.id].gama || ''}</div>` : ''}</td>
+      <td>${l.brand}${l.gama ? ' · ' + l.gama : ''}</td>
+      <td class="num">${finView === 'material' ? `<span class="stepper-num"><button data-step="-1" aria-label="Restar uno">${I('minus', 'ic-4')}</button><input type="number" min="0" value="${q}" data-fq="${l.id}" aria-label="Cantidad de ${l.text}"><button data-step="1" aria-label="Sumar uno">${I('plus', 'ic-4')}</button></span>` : `<b class="mono">${q}</b>`}</td>
+      <td class="num mono">${money(l.price)}</td><td class="num mono b">${money(l.price * q)}</td></tr>`;
+  }
+  function renderFinal() {
+    const tblHead = '<thead><tr><th>Material</th><th>Especificación</th><th>Marca · Gama</th><th class="num">Cantidad</th><th class="num">Precio desde</th><th class="num">Subtotal</th></tr></thead>';
+    let body;
+    if (finView === 'material') {
+      let grand = 0, units = 0;
+      const rows = L.cats.map((c, ci) => { const ls = S.lines.filter(l => l.cat === ci); if (!ls.length) return ''; const sub = ls.reduce((s, l) => s + l.price * l.qty, 0); grand += sub; units += ls.reduce((s, l) => s + l.qty, 0); return `<tr class="fb-grp"><td colspan="5">${c} · ${ls.length} ${ls.length === 1 ? 'línea' : 'líneas'}</td><td class="num mono">${money(sub)}</td></tr>` + ls.map(l => lineRow(l, l.qty)).join(''); }).join('');
+      body = `<section class="card fb" style="overflow:hidden"><div class="card-h"><div class="card-t">Materiales del proyecto</div><div class="card-d">Todos los tableros sumados, con las repeticiones de cada uno. Cambiá cantidades acá mismo.</div></div>
+        <div class="card-b" style="padding-top:8px"><table class="tbl">${tblHead}<tbody>${rows}</tbody></table></div>
+        <div class="tot"><span>${S.lines.length} líneas</span><span><span class="muted">Unidades</span> <b class="mono">${units.toLocaleString('es-AR')}</b></span><span><span class="muted">Total del proyecto, desde</span> <b class="mono">${money(grand)}</b></span></div></section>`;
+    } else {
+      const ls = S.lines.filter(l => boardQty(l, finBoard) > 0);
+      const units = ls.reduce((s, l) => s + boardQty(l, finBoard), 0), sum = ls.reduce((s, l) => s + boardQty(l, finBoard) * l.price, 0);
+      body = `<div class="wks"><section class="card lst"><div style="padding:12px"><div class="input-ic">${I('search')}<input class="input sm" style="padding-left:40px;border-radius:999px" placeholder="Buscar tablero..." aria-label="Buscar tablero" data-filter="brd-list"></div></div>
+          <div id="brd-list" style="padding:0 8px 10px">${BOARDS.map(b => { const p = S.lines.some(l => missingOf(l).length && boardQty(l, b) > 0); const n = S.lines.filter(l => boardQty(l, b) > 0).length; return `<div class="brd ${b === finBoard ? 'on' : ''}" data-board="${b}" data-row><span style="color:${p ? 'var(--destructive)' : 'var(--success)'}">${I(p ? 'alert-circle' : 'check-circle', 'ic-4')}</span><div class="grow"><div class="b sm trunc">${FILE[b]}</div><div class="xs muted">${n} líneas${p ? ' · con pendientes' : ', lista'}</div></div></div>`; }).join('')}</div></section>
+        <section class="card fb" style="overflow:hidden"><div class="card-h"><div style="font-size:1.444rem;font-weight:640;letter-spacing:-0.035em">${FILE[finBoard]}</div><div class="xs muted mono mt-4"><b>${ls.length}</b> líneas · <b>${units}</b> unidades · desde ${money(sum)}</div></div>
+          <div class="card-b" style="padding-top:8px"><table class="tbl">${tblHead}<tbody>${L.cats.map((c, ci) => { const g = ls.filter(l => l.cat === ci); return g.length ? `<tr class="fb-grp"><td colspan="6">${c}</td></tr>` + g.map(l => lineRow(l, boardQty(l, finBoard))).join('') : ''; }).join('')}</tbody></table></div>
+          <div class="tot"><span class="muted">Para cambiar cantidades de todo el proyecto, pasá a «Por material».</span><span><span class="muted">Total del tablero, desde</span> <b class="mono">${money(sum)}</b></span></div></section></div>`;
+    }
+    $('#step-body').innerHTML = topBar('BOM final',
+      `<div class="seg sm" role="group" aria-label="Cómo ver el BOM"><button class="${finView === 'board' ? 'on' : ''}" data-fv="board">Por tablero</button><button class="${finView === 'material' ? 'on' : ''}" data-fv="material">Por material</button></div>
+       <span class="back" data-step-go2="alternativas">${I('arrow-l')}Alternativas</span>`,
+      `<button class="btn btn-outline" id="btn-csv">${I('download')}Exportar CSV (.csv)</button><button class="btn btn-cta" id="btn-quote">${I('arrow-ur')}Solicitar cotización</button>`) + body;
+  }
+  $('#step-body').addEventListener('click', e => { const fv = e.target.closest('[data-fv]'); if (fv) { finView = fv.dataset.fv; renderFinal(); } });
+  function requestQuote() {
+    if (!saved) { toast('Guardá los cambios del BOM antes de cotizar.'); return; }
+    const p = pendingLines();
+    if (p.length) { $('#nl-text').textContent = (p.length === 1 ? '1 línea no tiene' : p.length + ' líneas no tienen') + ' todos sus datos (' + p.map(l => l.text).join(', ') + '): así no se cotizan. Completalas primero, o pedí la cotización con lo que está listo.'; App.open('no-listo'); return; }
+    location.href = 'd-cotizacion.html';
+  }
+  $('#nl-fix').addEventListener('click', () => { App.close('no-listo'); sel = pendingLines()[0].id; goStep('identificar'); });
+
+  function renderAll() {
+    renderSteps(); renderExpl();
+    if (step === 'identificar') renderIdentify(); else if (step === 'alternativas') renderAlts(); else renderFinal();
+    App.report();
+  }
+  renderAll();
+  document.querySelectorAll('span[data-i]').forEach(s => s.outerHTML = I(s.dataset.i));
+})();
+</script>
+</body>
+</html>

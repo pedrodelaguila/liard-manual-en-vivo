@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Lote · Administración · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; font-size: .833rem; }
+  .kv span:nth-child(odd) { color: var(--muted-foreground); }
+  .reason { margin-top: 8px; }
+
+</style>
+</head>
+<body data-role="admin" data-admin="lotes" data-active="">
+<div id="page" class="page">
+  <div><button class="back" data-href="d-admin-lotes.html"><span data-i="arrow-l"></span>Volver a lotes</button></div>
+  <section class="card pad row between" id="hd"></section>
+  <div class="g3 grid">
+    <section class="card pad"><b>Etiquetas</b><div class="kv mt-8"><span>Aceptadas</span><span>300</span><span>Por fuente</span><span>Planos de clientes 82 % · propios 18 %</span><span>Por empresa (máx.)</span><span>22 % · bajo el tope de 25 %</span><span>Por usuario (máx.)</span><span>9 % · bajo el tope de 10 %</span></div></section>
+    <section class="card pad"><b>Corrida</b><div class="kv mt-8" id="run"></div></section>
+    <section class="card pad"><b>Lo medido</b><div class="kv mt-8" id="jd"></div></section>
+  </div>
+  <section class="card"><div style="padding:16px 20px"><b>Juez por plano</b><div class="xs muted">Planos de prueba fijos y planos de clientes, contra producción.</div></div><table class="tbl"><thead><tr><th>Plano</th><th class="num">Producción</th><th class="num">Candidato</th><th>Resultado</th></tr></thead><tbody id="pj"></tbody></table></section>
+</div>
+<div class="modal" id="motivo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="mo-t">Confirmar</h2><p id="mo-p"></p></div>
+  <form data-validate id="mo-f"><div class="dialog-b"><label class="field">Motivo<textarea class="textarea" rows="3" required minlength="3" maxlength="500" placeholder="Queda registrado con tu nombre."></textarea><span class="xs muted">Entre 3 y 500 caracteres.</span></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="mo-b">Confirmar</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+/* Acción con motivo: data-reason="Título|Descripción|Mensaje final" */
+(function () {
+  let msg = '', after = null;
+  window.askReason = function (t, p, m, fn) { App.$('#mo-t').textContent = t; App.$('#mo-p').textContent = p; msg = m; after = fn || null; App.$('#mo-f').reset(); App.open('motivo'); };
+  document.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (r) { const [t, p, m] = r.dataset.reason.split('|'); askReason(t, p, m); } });
+  App.$('#mo-f').addEventListener('valid', () => { App.close('motivo'); toast(msg); if (after) after(); });
+})();
+</script>
+<script>
+(function () {
+  const { $ } = App;
+  const s = Q('estado') || 'promovido';
+  const B = { promovido: ['ok', 'Promovido', 'Lote 11'], entrenando: ['info', 'Entrenando', 'Lote 12'], rechazado: ['err', 'Rechazado por el juez', 'Lote 10'] }[s] || ['ok', 'Promovido', 'Lote 11'];
+  $('#hd').innerHTML = `<div><div class="row"><h2 class="headline" style="margin:0;font-size:1.4rem">${B[2]}</h2><span class="badge ${B[0]} lg">${B[1]}</span></div><div class="sm muted">Manifiesto liard.lote/1 · armado el 05/12/2026 · pesos de partida: producción</div></div>
+    <div class="row">${s === 'rechazado' ? '<button class="btn btn-outline" data-reason="Liberar las etiquetas|Las etiquetas vuelven a quedar disponibles para el próximo lote.|Liberaste las etiquetas del lote.">Liberar etiquetas</button>' : ''}<button class="btn btn-outline" data-toast="Se descargó el manifiesto (ejemplo).">${I('download')}Manifiesto</button></div>`;
+  $('#run').innerHTML = (s === 'entrenando' ? [['Estado', 'Entrenando'], ['Intento', '1 de 3'], ['Inicio', '14/12/2026 · 06:02'], ['Horas', '2,2 h'], ['Costo', 'US$ 3,50']] : [['Estado', 'Terminada'], ['Intento', '1 de 3'], ['Inicio', '05/12/2026 · 22:14'], ['Horas', '4,1 h'], ['Costo', 'US$ 6,55']]).map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  $('#jd').innerHTML = s === 'entrenando' ? '<span>Juez</span><span class="muted">La corrida no llegó al juez.</span>' : [['Recall producción', '0,88'], ['Recall candidato', s === 'rechazado' ? '0,85' : '0,90'], ['Planos de clientes', s === 'rechazado' ? 'No pasó.' : 'Pasó.'], ['Promovido por', s === 'rechazado' ? '—' : 'Lucía Ferraro']].map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  $('#pj').innerHTML = s === 'entrenando' ? '<tr><td colspan="4" class="muted">Todavía no corrió.</td></tr>' : [['prueba-01-tablero-general.dxf', .91, .93], ['prueba-02-seccional.dxf', .86, .9], ['cliente-a7f3 (anónimo)', .84, s === 'rechazado' ? .79 : .87], ['cliente-c21e (anónimo)', .9, .9]].map(([p, a, b]) => `<tr><td class="mono sm">${p}</td><td class="num">${String(a).replace('.', ',')}</td><td class="num">${String(b).replace('.', ',')}</td><td>${b >= a ? '<span class="badge ok">Pasó.</span>' : '<span class="badge err">No pasó.</span>'}</td></tr>`).join('');
+  App.icons();
+})();
+</script>
+</body></html>

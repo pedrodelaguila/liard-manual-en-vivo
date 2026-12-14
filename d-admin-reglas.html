@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Reglas · Administración · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; font-size: .833rem; }
+  .kv span:nth-child(odd) { color: var(--muted-foreground); }
+  .reason { margin-top: 8px; }
+  .rl { display: grid; grid-template-columns: 1fr 170px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px dashed var(--border); }
+</style>
+</head>
+<body data-role="admin" data-admin="reglas" data-active="">
+<div id="page" class="page">
+  <section class="card pad"><div class="row between"><div><b>Reglas del ciclo</b><div class="xs muted">Nunca se cambiaron: rigen los valores por defecto.</div></div><button class="btn btn-primary" id="save" disabled>Guardar las reglas</button></div>
+    <div id="rl" class="mt-8"></div><div class="sm muted mt-16" id="dirty">Sin cambios.</div></section>
+</div>
+<div class="modal" id="motivo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="mo-t">Confirmar</h2><p id="mo-p"></p></div>
+  <form data-validate id="mo-f"><div class="dialog-b"><label class="field">Motivo<textarea class="textarea" rows="3" required minlength="3" maxlength="500" placeholder="Queda registrado con tu nombre."></textarea><span class="xs muted">Entre 3 y 500 caracteres.</span></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="mo-b">Confirmar</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+/* Acción con motivo: data-reason="Título|Descripción|Mensaje final" */
+(function () {
+  let msg = '', after = null;
+  window.askReason = function (t, p, m, fn) { App.$('#mo-t').textContent = t; App.$('#mo-p').textContent = p; msg = m; after = fn || null; App.$('#mo-f').reset(); App.open('motivo'); };
+  document.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (r) { const [t, p, m] = r.dataset.reason.split('|'); askReason(t, p, m); } });
+  App.$('#mo-f').addEventListener('valid', () => { App.close('motivo'); toast(msg); if (after) after(); });
+})();
+</script>
+<script>
+(function () {
+  const { $ } = App;
+  const R = [['Etiquetas para armar un lote', 'Con menos no se arma.', 300, ''], ['Mejora mínima de recall para promover', 'Contra producción, en los planos de prueba.', 0.01, ''], ['Margen permitido en planos de clientes', 'Un candidato peor por más que esto queda sin promover.', 0.02, ''], ['Intentos por corrida', 'Después de esto la corrida falla.', 3, ''], ['Horas máximas por intento', 'Pasado el plazo, el intento se corta.', 8, 'h']];
+  $('#rl').innerHTML = R.map(([t, d, v, u]) => `<div class="rl"><div><b class="sm">${t}</b><div class="xs muted">${d}</div></div><label class="row gap-8"><input class="input" type="number" step="any" min="0" value="${v}" aria-label="${t}">${u ? `<span class="sm muted">${u}</span>` : ''}</label></div>`).join('');
+  $('#rl').addEventListener('input', () => { $('#save').disabled = false; $('#dirty').textContent = 'Hay cambios sin guardar.'; });
+  $('#save').onclick = () => askReason('Guardar las reglas', 'Rigen desde el próximo lote. El lote en curso sigue con las de antes.', 'Guardaste las reglas.', () => { $('#save').disabled = true; $('#dirty').textContent = 'Sin cambios de valores'; });
+  App.icons();
+})();
+</script>
+</body></html>

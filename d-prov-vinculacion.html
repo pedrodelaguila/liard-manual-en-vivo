@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Vinculación de catálogo · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .lay { display: grid; grid-template-columns: 420px minmax(0,1fr); gap: 20px; align-items: start; }
+  .it { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); cursor: pointer; }
+  .it:hover { background: var(--muted); }
+  .it.on { background: var(--landing-volt-soft); box-shadow: inset 3px 0 0 var(--primary); }
+  .attrs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+</style>
+</head>
+<body data-role="supplier" data-active="vinculacion">
+<div id="page" class="page">
+  <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Vinculación de catálogo</h1><p class="muted" style="margin:4px 0 0">Cada producto se lee para vincularlo a su componente base. Solo los vinculados completos entran en las cotizaciones. Cada cambio se guarda solo.</p></div>
+  <div class="g4 grid" aria-label="Estado del catálogo">
+    <div class="kpi"><div class="k">Productos leídos</div><div class="v" id="k1"></div></div>
+    <div class="kpi"><div class="k">Completos</div><div class="v" id="k2" style="color:var(--success-foreground)"></div></div>
+    <div class="kpi"><div class="k">Les falta un dato</div><div class="v" id="k3" style="color:var(--warning-foreground)"></div></div>
+    <div class="kpi"><div class="k">No se pudieron leer</div><div class="v" id="k4" style="color:var(--destructive)"></div></div>
+  </div>
+  <div class="note info" id="leyendo" hidden><span class="spin"></span><span><b>Leyendo tu catálogo.</b> Quedan 3 productos por leer · tiempo restante, unos 2 minutos.</span></div>
+  <div class="lay">
+    <section class="card">
+      <div style="padding:14px 16px" class="col gap-8"><div class="input-ic"><span data-i="search"></span><input class="input search" placeholder="Buscar producto" aria-label="Buscar productos" data-filter="list"></div>
+        <div class="seg sm" data-choice id="f" aria-label="Filtrar por estado"><button data-v="pend" class="on">Pendientes</button><button data-v="ok">Completos</button><button data-v="all">Todos</button></div></div>
+      <div id="list" aria-label="Productos del catálogo"></div>
+      <div class="empty" id="none" hidden><div class="t">Sin pendientes aquí</div><div class="d">Ningún producto coincide con estos filtros.</div></div>
+    </section>
+    <section class="card pad" id="det"></section>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, money, esc } = App;
+  const items = L.catalog.map(x => ({ ...x, attrs: x.base.includes('termomagnético') ? { Polos: '2', 'Corriente nominal': '16 A', Curva: 'C', 'Poder de corte': '4,5 kA' } : x.base.includes('diferencial') ? { Polos: '4', 'Corriente nominal': '40 A', Sensibilidad: '30 mA', Clase: '' } : { Tipo: 'Estándar', Tensión: '220 V' } }));
+  items.forEach(x => { if (x.link === 'falta') x.attrs[x.missing || 'Clase'] = ''; });
+  let f = 'pend', sel = items.findIndex(x => x.link !== 'ok');
+  const tag = x => x.link === 'ok' ? '<span class="badge ok">Completo</span>' : x.link === 'falta' ? '<span class="badge warn">Falta 1 dato</span>' : '<span class="badge err">No se pudo leer</span>';
+  function render() {
+    $('#leyendo').hidden = Q('estado') !== 'leyendo';
+    $('#k1').textContent = items.length; $('#k2').textContent = items.filter(x => x.link === 'ok').length; $('#k3').textContent = items.filter(x => x.link === 'falta').length; $('#k4').textContent = items.filter(x => x.link === 'sin').length;
+    const vis = items.filter(x => f === 'all' || (f === 'ok' ? x.link === 'ok' : x.link !== 'ok'));
+    $('#list').innerHTML = vis.map(x => { const i = items.indexOf(x); return `<div class="it ${i === sel ? 'on' : ''}" data-row data-k="${i}"><div class="grow" style="min-width:0"><div class="b sm trunc">${esc(x.name)}</div><div class="xs muted mono">${x.code} · ${esc(x.brand)}</div></div>${tag(x)}</div>`; }).join('');
+    $('#none').hidden = !!vis.length;
+    const x = items[sel];
+    if (!x) { $('#det').innerHTML = '<div class="empty"><div class="t">No hay productos para mostrar.</div></div>'; return App.report(); }
+    const missing = Object.entries(x.attrs).filter(([, v]) => !v).length;
+    $('#det').innerHTML = `<div class="row between"><div><div class="xs up muted b">Ficha del producto</div><div class="b lg">${esc(x.name)}</div><div class="sm muted"><span class="mono">${x.code}</span> · ${esc(x.brand)} ${esc(x.gama || '')} · ${money(x.price)}</div></div>${tag(x)}</div>
+      <div class="note mt-16" style="background:var(--muted)">${I('file-text')}<span><span class="xs muted">Descripción tal como vino en tu planilla</span><br>${esc(x.name.toUpperCase())} ${esc(x.brand.toUpperCase())}</span></div>
+      ${x.link === 'sin' ? `<div class="note err mt-16">${I('alert')}<span>La descripción no coincidió con ningún componente del catálogo base. Elegí cuál es y completá sus atributos.</span></div>` : `<div class="xs muted mt-16">${x.manual ? 'Corregido a mano: una nueva carga del catálogo no lo cambia.' : 'Leído automáticamente de la descripción.'}</div>`}
+      <label class="field mt-16">Componente base<select class="select" id="base"><option ${x.link === 'sin' ? 'selected' : ''} value="">Elegí un componente</option>${[...new Set(L.catalog.map(c => c.base))].map(b => `<option ${x.link !== 'sin' && b === x.base ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
+      <div class="attrs mt-8">${Object.entries(x.attrs).map(([k, v]) => `<label class="field">${k}<input class="input ${v ? '' : 'invalid'}" data-a="${k}" value="${esc(v)}" placeholder="Sin dato"></label>`).join('')}</div>
+      <div class="row between mt-24"><span class="sm muted">${missing ? missing + ' atributo sin completar' : 'Todos los atributos requeridos están completos.'}</span><button class="btn btn-primary" id="next">Siguiente pendiente ${I('arrow-r')}</button></div>`;
+    App.icons($('#det')); App.report();
+  }
+  document.addEventListener('click', e => {
+    const it = e.target.closest('[data-k]'); if (it) { sel = +it.dataset.k; render(); }
+    if (e.target.closest('#next')) { const n = items.findIndex((x, i) => i > sel && x.link !== 'ok'); sel = n >= 0 ? n : items.findIndex(x => x.link !== 'ok'); render(); }
+  });
+  document.addEventListener('change', e => {
+    const x = items[sel];
+    const a = e.target.closest('[data-a]'); if (a) { x.attrs[a.dataset.a] = a.value; x.manual = true; }
+    if (e.target.id === 'base' && e.target.value) { x.base = e.target.value; x.manual = true; if (x.link === 'sin') x.link = 'falta'; }
+    if (x && x.link !== 'ok' && x.link !== 'sin' && Object.values(x.attrs).every(Boolean)) { x.link = 'ok'; toast('Producto vinculado. Ya entra en las cotizaciones.'); }
+    render();
+  });
+  $('#f').addEventListener('choice', e => { f = e.detail; render(); });
+  render(); App.icons();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Ciclo · Administración · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; font-size: .833rem; }
+  .kv span:nth-child(odd) { color: var(--muted-foreground); }
+  .reason { margin-top: 8px; }
+  .fun { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--border); font-size: .833rem; } .fun .bar { flex: 1; }
+</style>
+</head>
+<body data-role="admin" data-admin="ciclo" data-active="">
+<div id="page" class="page">
+  <section class="card pad row between" id="st"></section>
+  <div class="g4 grid">
+    <div class="kpi"><div class="k">Etiquetas aceptadas sin lote</div><div class="v">214</div><div class="d">Faltan 86 para armar uno (300)</div></div>
+    <div class="kpi"><div class="k">Alarmas abiertas</div><div class="v" id="al">0</div><div class="d"><a class="link" data-href="d-admin-alarmas.html">Ver alarmas</a></div></div>
+    <div class="kpi"><div class="k">GPU este mes</div><div class="v">11,5 h</div><div class="d">US$ 18,40</div></div>
+    <div class="kpi"><div class="k">Producción</div><div class="v" style="font-size:1rem">rfdetr-small-2026-11</div><div class="d"><a class="link" data-href="d-admin-modelos.html">Ver modelos</a></div></div>
+  </div>
+  <section class="card pad" id="run"></section>
+  <section class="card pad"><div class="row between"><div><b>Por qué no hay lote todavía</b><div class="xs muted">Etiquetas que esperan, por motivo. Este cálculo no arma nada.</div></div><span class="badge outline">Hay frenos más abajo.</span></div>
+    <div class="mt-8">
+      <div class="fun"><span style="width:340px">Rótulos corregidos en planos</span><span class="bar blue"><i style="width:100%"></i></span><b>1.240</b></div>
+      <div class="fun"><span style="width:340px">Aceptados por el filtro</span><span class="bar blue"><i style="width:62%"></i></span><b>768</b></div>
+      <div class="fun"><span style="width:340px">Con consentimiento de entrenamiento</span><span class="bar blue"><i style="width:41%"></i></span><b>506</b></div>
+      <div class="fun"><span style="width:340px">Cuenta nueva (espera de antigüedad)</span><span class="bar warn"><i style="width:9%"></i></span><b>−112</b></div>
+      <div class="fun"><span style="width:340px">Tope por usuario, empresa o plano</span><span class="bar warn"><i style="width:14%"></i></span><b>−180</b></div>
+      <div class="fun"><span style="width:340px"><b>Listas para el próximo lote</b></span><span class="bar"><i style="width:17%"></i></span><b>214</b></div>
+    </div></section>
+</div>
+<div class="modal" id="motivo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="mo-t">Confirmar</h2><p id="mo-p"></p></div>
+  <form data-validate id="mo-f"><div class="dialog-b"><label class="field">Motivo<textarea class="textarea" rows="3" required minlength="3" maxlength="500" placeholder="Queda registrado con tu nombre."></textarea><span class="xs muted">Entre 3 y 500 caracteres.</span></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="mo-b">Confirmar</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+/* Acción con motivo: data-reason="Título|Descripción|Mensaje final" */
+(function () {
+  let msg = '', after = null;
+  window.askReason = function (t, p, m, fn) { App.$('#mo-t').textContent = t; App.$('#mo-p').textContent = p; msg = m; after = fn || null; App.$('#mo-f').reset(); App.open('motivo'); };
+  document.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (r) { const [t, p, m] = r.dataset.reason.split('|'); askReason(t, p, m); } });
+  App.$('#mo-f').addEventListener('valid', () => { App.close('motivo'); toast(msg); if (after) after(); });
+})();
+</script>
+<script>
+(function () {
+  const { $ } = App;
+  let s = ['pausado', 'corriendo'].includes(Q('estado')) ? Q('estado') : 'andando';
+  function render() {
+    const P = { andando: ['ok', 'Andando', 'Nada lo frena. El próximo lote se arma al juntar 300 etiquetas.'], corriendo: ['info', 'Andando · corrida en curso', 'El lote 12 se está entrenando. Un intento a la vez.'], pausado: ['warn', 'Pausado por una alarma', 'El ciclo está pausado por una alarma. Nada se arma ni corre hasta reanudar.'] }[s];
+    $('#st').innerHTML = `<div class="row"><span class="icon-tile">${I(s === 'pausado' ? 'pause' : 'play')}</span><div><div class="row"><b class="lg">Ciclo de autoentrenamiento</b><span class="badge ${P[0]} lg">${P[1]}</span></div><div class="sm muted">${P[2]}</div></div></div>
+      ${s === 'pausado' ? '<button class="btn btn-primary" id="res">' + I('play') + 'Reanudar</button>' : '<button class="btn btn-outline" id="pau">' + I('pause') + 'Pausar a mano</button>'}`;
+    $('#al').textContent = s === 'pausado' ? 1 : 0;
+    $('#run').innerHTML = s === 'corriendo' ? `<div class="row between"><div><b>Corrida en curso</b><div class="xs muted">Lote 12 · intento 1 de 3 · empezó hace 2 h 10 min</div></div><span class="badge info">Entrenando</span></div><div class="bar blue mt-16"><i style="width:58%"></i></div><div class="row between xs muted mt-4"><span>Época 35 de 60</span><span>Latido hace 40 s</span></div><div class="row mt-16"><button class="btn btn-danger-o btn-sm" data-reason="Cancelar la corrida|El lote vuelve a esperar turno. La corrida cuenta como fallida.|Cancelaste la corrida.">Cancelar la corrida</button><button class="btn btn-ghost btn-sm" data-href="d-admin-lote.html">Ver el lote</button></div>`
+      : `<div class="row between"><div><b>Última corrida</b><div class="xs muted">Lote 11 · terminó el 09/12/2026 · recall 0,90 contra 0,88 de producción</div></div><span class="badge ok">Promovido</span></div>`;
+    App.icons(); App.report();
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest('#pau')) askReason('Pausar el ciclo', 'No se arman lotes ni corren entrenamientos hasta reanudar.', 'Pausaste el ciclo.', () => { s = 'pausado'; render(); });
+    if (e.target.closest('#res')) askReason('Reanudar el ciclo', 'Reanudar cierra todas las alarmas abiertas.', 'Reanudaste el ciclo.', () => { s = 'andando'; render(); });
+  });
+  render();
+})();
+</script>
+</body></html>

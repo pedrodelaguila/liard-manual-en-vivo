@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Cotización · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .qm { overflow-x: auto; }
+  .qm table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .833rem; }
+  .qm th, .qm td { border-bottom: 1px solid var(--border); padding: 10px 14px; background: #fff; }
+  .qm thead th { background: var(--muted); vertical-align: bottom; }
+  .qm .stick { position: sticky; left: 0; z-index: 2; min-width: 360px; max-width: 360px; border-right: 1px solid var(--border); }
+  .qm thead .stick { z-index: 3; }
+  .qm .sup { min-width: 178px; text-align: right; }
+  .qm .sup .n { font-weight: 640; font-size: 1rem; letter-spacing: -0.02em; }
+  .qm .cat td { background: var(--warning-surface); cursor: pointer; }
+  .qm .cat td.stick { background: var(--warning-surface); }
+  .qm .cell { cursor: pointer; text-align: right; border-left: 1px solid transparent; }
+  .qm .cell:hover { background: var(--landing-volt-soft); }
+  .qm .cell.on { background: var(--landing-volt-soft); box-shadow: inset 3px 0 0 var(--primary); }
+  .qm .cell.on .p { color: var(--primary); font-weight: 700; }
+  .qm .cell.none { color: var(--muted-foreground); cursor: default; font-size: .778rem; }
+  .qm .cell.none:hover { background: #fff; }
+  .qm .cheap { font-size: .611rem; color: var(--success-foreground); font-weight: 600; }
+  .q-sum { display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+  .q-sum > div { padding: 18px 22px; }
+  .q-sum > div + div { border-left: 1px solid var(--border); }
+  .q-sum .k { font-size: .667rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 600; }
+  .q-sum .v { font-weight: 700; font-size: 1.056rem; margin-top: 4px; }
+  .q-sum .tot { background: var(--landing-volt-soft); border-radius: 0 24px 24px 0; }
+  .q-sum .tot .v { color: var(--primary); font-size: 1.333rem; }
+  .q-start { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+  .q-opt { display: flex; gap: 12px; align-items: center; border: 1px solid var(--border); border-radius: 16px; padding: 10px 16px; background: #fff; cursor: pointer; text-align: left; }
+  .q-opt:hover { border-color: var(--primary); background: var(--landing-volt-soft); }
+  .q-opt .t { font-weight: 600; }
+  .q-ring { width: 54px; height: 54px; }
+</style>
+</head>
+<body data-role="engineer" data-active="proyectos">
+<div id="page" class="page">
+  <div id="flow-slot"></div>
+  <div class="row between">
+    <div class="col gap-8">
+      <div><button class="back" data-href="d-armado.html?paso=final"><span data-i="arrow-l"></span>Volver al BOM</button></div>
+      <div class="row"><h1 class="headline" style="font-size:1.5rem">Cotización</h1><span class="badge info lg">Proyecto: Edificio Central Torre A</span></div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="row between" style="padding:14px 20px;border-bottom:1px solid var(--border)">
+      <div class="row"><span class="b">La matriz muestra</span>
+        <div class="seg" data-choice id="bomsel"><button data-v="original">BOM original</button><button data-v="alternativo">BOM alternativo</button></div></div>
+      <div class="row"><span class="sm muted row gap-6"><span data-i="shield"></span>3 de 19 líneas con respaldo</span>
+        <button class="btn btn-primary btn-sm" data-href="d-comparacion.html">Comparar respaldos <span data-i="arrow-r"></span></button></div>
+    </div>
+    <div class="row between" style="padding:10px 20px"><span class="sm muted">Cotiza: <b style="color:var(--foreground)">BOM del proyecto · 6 tableros</b></span>
+      <button class="btn btn-outline btn-sm" data-toast="Se empieza una cotización nueva desde el BOM guardado. La actual queda en el historial.">Nueva cotización</button></div>
+  </section>
+
+  <section class="card" id="nooffer" hidden>
+    <div class="empty"><span class="icon-tile"><span data-i="inbox"></span></span>
+      <div class="t">Ningún proveedor tiene estos productos todavía</div>
+      <div class="d">Una línea aparece sin oferta cuando ningún proveedor la tiene en su catálogo vinculado a un componente base. También puede pasar que la marca esté bloqueada en tus marcas o en las del proyecto.</div>
+      <div class="row mt-8"><button class="btn btn-outline" data-href="d-cuenta.html?seccion=marcas">Revisar mis marcas</button><button class="btn btn-primary" data-href="d-armado.html">Volver al BOM</button></div></div>
+  </section>
+
+  <div id="work">
+    <section class="card q-start">
+      <span class="b">Empezar con:</span>
+      <button class="q-opt" id="cheap"><span data-i="zap"></span><span><span class="t" style="display:block">Más barato por línea</span><span class="xs muted" id="cheap-sub"></span></span></button>
+      <button class="q-opt" data-menu="m-todo"><span data-i="building"></span><span><span class="t" style="display:block" id="todo-t">Todo a un proveedor</span><span class="xs muted">Elegí a quién</span></span><span data-i="chev-d"></span></button>
+      <span class="grow"></span>
+      <button class="btn btn-outline" id="ver-pedido"><span data-i="package"></span>Ver pedido</button>
+    </section>
+    <div class="menu" id="m-todo"></div>
+
+    <section class="card q-sum mt-16" id="sum"></section>
+
+    <section class="card mt-16">
+      <div class="row" style="padding:14px 18px">
+        <div class="input-ic grow"><span data-i="search"></span><input class="input search" placeholder="Buscar material, especificación o marca..." id="q" aria-label="Buscar en la matriz"></div>
+        <div class="seg sm" data-choice id="chips"></div>
+        <button class="btn btn-outline btn-sm" data-menu="m-cols"><span data-i="columns"></span><span id="cols-t">Columnas</span><span data-i="chev-d"></span></button>
+      </div>
+      <div class="qm"><table id="mx"></table></div>
+    </section>
+
+    <div class="row between mt-16">
+      <span class="sm muted" id="foot-hint"></span>
+      <button class="btn btn-cta btn-lg" id="confirmar"><span data-i="send"></span>Confirmar pedido</button>
+    </div>
+  </div>
+</div>
+
+<div class="menu" id="m-cols" data-align="end"></div>
+
+<div class="modal" id="emitir"><div class="dialog wide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Emitir solicitud a proveedores</h2><p>Cada proveedor recibe solo sus líneas y un aviso por correo. Cuando responda, la oferta aparece en Pedidos.</p></div>
+  <div class="dialog-b" id="emitir-b"></div>
+  <div class="dialog-f"><button class="btn btn-outline" data-close>Seguir editando</button><button class="btn btn-cta" id="enviar"><span data-i="send"></span>Enviar solicitud</button></div>
+</div></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, $$, money, esc } = App;
+  document.getElementById('flow-slot').outerHTML = App.flow(3, '<button class="btn btn-outline btn-sm" data-href="d-armado.html">' + I('arrow-l') + 'Falta: Armado del BOM</button>');
+  const S = L.suppliers, B = L.bom;
+  const BACKUP = { 1: { brand: 'Siemens 5SL', f: .93 }, 7: { brand: 'ABB AF', f: .96 }, 13: { brand: 'Steck', f: .9 } };
+  const st = { bom: Q('bom') === 'alternativo' ? 'alternativo' : 'original', assign: {}, hidden: {}, chip: 'all', q: '', open: {} };
+  L.cats.forEach((c, i) => st.open[i] = i < 2);
+  const noOffers = Q('estado') === 'sin-ofertas';
+  const price = (l, s) => {
+    if (noOffers) return null;
+    let p = L.offer(l.id, s.id);
+    if (p == null) return null;
+    if (st.bom === 'alternativo') { if (!BACKUP[l.id]) return null; p = Math.round(p * BACKUP[l.id].f); }
+    return p;
+  };
+  const lines = () => st.bom === 'alternativo' ? B.filter(l => BACKUP[l.id]) : B;
+  const cheapest = l => { let best = null; S.forEach(s => { const p = price(l, s); if (p != null && (!best || p < best.p)) best = { s: s.id, p }; }); return best; };
+  const total = () => lines().reduce((a, l) => { const s = st.assign[l.id]; const sp = s && S.find(x => x.id === s); const p = sp && price(l, sp); return a + (p ? p * l.qty : 0); }, 0);
+
+  function render() {
+    $$('#bomsel [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === st.bom));
+    $('#nooffer').hidden = !noOffers; $('#work').hidden = noOffers;
+    if (noOffers) return App.report();
+    const ls = lines();
+    const assigned = ls.filter(l => st.assign[l.id]).length;
+    const nooff = ls.filter(l => !cheapest(l)).length;
+    const sups = new Set(ls.map(l => st.assign[l.id]).filter(Boolean));
+    const pct = Math.round(assigned / ls.length * 100);
+    const C = 2 * Math.PI * 22;
+    $('#sum').innerHTML = `<div class="row"><svg class="q-ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="var(--secondary-100)" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="${pct === 100 ? 'var(--success)' : 'var(--warning)'}" stroke-width="5" stroke-dasharray="${C * pct / 100} ${C}" transform="rotate(-90 27 27)" stroke-linecap="round"/><text x="27" y="31" text-anchor="middle" font-size="11" font-weight="700">${pct}%</text></svg>
+      <div><div class="k">Asignadas</div><div class="v">${assigned} de ${ls.length} con proveedor</div></div>
+      ${ls.length - assigned ? `<span class="badge warn lg" style="margin-left:auto">${I('alert-circle')}${ls.length - assigned} sin asignar</span>` : `<span class="badge ok lg" style="margin-left:auto">${I('check')}Todo asignado</span>`}</div>
+      <div><div class="k">Proveedores</div><div class="v">${sups.size} seleccionado${sups.size === 1 ? '' : 's'}</div><div class="xs muted">${[...sups].map(id => S.find(s => s.id === id).name).join(' · ') || 'Todavía ninguno'}</div></div>
+      <div class="tot"><div class="k">Monto total</div><div class="v">${money(total())}</div><div class="xs muted">Precios sin IVA, según el catálogo de cada proveedor</div></div>`;
+    const cheapAll = ls.reduce((a, l) => { const c = cheapest(l); return a + (c ? c.p * l.qty : 0); }, 0);
+    $('#cheap-sub').textContent = `${ls.length - nooff} líneas · ${S.length} proveedores · ${money(cheapAll)}`;
+    $('#m-todo').innerHTML = '<div class="mh">Todo a un mismo proveedor</div>' + S.map(s => { const n = ls.filter(l => price(l, s) != null).length; const t = ls.reduce((a, l) => a + (price(l, s) || 0) * l.qty, 0); return `<div class="mi" data-all="${s.id}"><span class="grow"><b>${s.name}</b><br><span class="xs muted">${n} de ${ls.length} · ${money(t)}</span></span></div>`; }).join('');
+    $('#chips').innerHTML = [['all', 'Todas', ls.length], ['sin', 'Sin asignar', ls.length - assigned], ['asig', 'Asignadas', assigned], ['nooff', 'Sin oferta', nooff]].map(([v, t, n]) => `<button data-v="${v}" class="${st.chip === v ? 'on' : ''}">${t} <span class="count">${n}</span></button>`).join('');
+    const vis = S.filter(s => !st.hidden[s.id]);
+    $('#cols-t').textContent = `Columnas (${vis.length + 3})`;
+    $('#m-cols').innerHTML = '<div class="mh">Proveedores visibles</div>' + S.map(s => `<label class="mi"><input type="checkbox" data-col="${s.id}" ${st.hidden[s.id] ? '' : 'checked'}> ${s.name}</label>`).join('');
+    let h = `<thead><tr><th class="stick"><div class="row between"><span class="up xs b" style="letter-spacing:.06em">ÍTEM / ESPECIFICACIÓN</span><span class="link xs" id="openall">Abrir todas</span><span class="up xs b">CANT.</span></div></th>` +
+      vis.map(s => `<th class="sup"><div class="n row gap-6" style="justify-content:flex-end">${s.short} <span data-i="external"></span></div><div class="xs muted"><span class="link" data-col-all="${s.id}">Asignar todo</span> · ${s.lead}</div></th>`).join('') + '</tr></thead><tbody>';
+    L.cats.forEach((c, ci) => {
+      let cl = ls.filter(l => l.cat === ci);
+      const txt = st.q.toLowerCase();
+      cl = cl.filter(l => (!txt || (l.base + l.spec + l.brand).toLowerCase().includes(txt)) &&
+        (st.chip === 'all' || (st.chip === 'sin' && !st.assign[l.id]) || (st.chip === 'asig' && st.assign[l.id]) || (st.chip === 'nooff' && !cheapest(l))));
+      if (!cl.length) return;
+      const un = cl.filter(l => !st.assign[l.id]).length;
+      h += `<tr class="cat" data-cat="${ci}"><td class="stick"><div class="row gap-8"><span data-i="${st.open[ci] ? 'chev-d' : 'chev-r'}"></span><div><div class="b">${c}</div><div class="xs muted">${cl.length} línea${cl.length > 1 ? 's' : ''}${un ? ` · <span style="color:var(--warning-foreground)">${un} sin asignar</span>` : ''}</div></div></div></td>` +
+        vis.map(s => { const t = cl.reduce((a, l) => a + (price(l, s) || 0) * l.qty, 0); const n = cl.filter(l => price(l, s) != null).length; return `<td class="right">${t ? `<div class="b">${money(t)}</div><div class="xs muted">${n} de ${cl.length}</div>` : '<span class="xs muted">Sin oferta</span>'}</td>`; }).join('') + '</tr>';
+      if (!st.open[ci]) return;
+      cl.forEach(l => {
+        const ch = cheapest(l);
+        h += `<tr><td class="stick"><div class="row between top"><div style="min-width:0"><a class="b link" data-href="d-ofertas-material.html">${l.base}</a><div class="xs muted trunc">${st.bom === 'alternativo' ? 'Respaldo: ' + BACKUP[l.id].brand + ' · ' : ''}${l.spec} · ${l.brand}</div></div><span class="mono b">${l.qty}</span></div></td>` +
+          vis.map(s => { const p = price(l, s); if (p == null) return '<td class="cell none">Sin oferta</td>'; const on = st.assign[l.id] === s.id; return `<td class="cell ${on ? 'on' : ''}" data-cell="${l.id}|${s.id}"><div class="p">${money(p * l.qty)}</div><div class="xs muted">${money(p)} c/u</div>${ch && ch.s === s.id ? '<div class="cheap">Más barato</div>' : ''}</td>`; }).join('') + '</tr>';
+      });
+    });
+    $('#mx').innerHTML = h + '</tbody>';
+    App.icons($('#mx'));
+    $('#foot-hint').textContent = assigned ? (ls.length - assigned ? `Quedan ${ls.length - assigned} líneas sin proveedor: no se piden.` : 'Todas las líneas tienen proveedor.') : 'Elegí con qué empezar o tocá un precio para asignar esa línea.';
+    $('#confirmar').disabled = !assigned;
+    App.report();
+  }
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const c = t.closest('[data-cell]'); if (c) { const [l, s] = c.dataset.cell.split('|'); st.assign[l] = st.assign[l] === s ? undefined : s; render(); return; }
+    const cat = t.closest('tr.cat'); if (cat) { st.open[cat.dataset.cat] = !st.open[cat.dataset.cat]; render(); return; }
+    if (t.closest('#openall')) { const all = Object.values(st.open).every(Boolean); L.cats.forEach((_, i) => st.open[i] = !all); render(); return; }
+    const ca = t.closest('[data-col-all]'); if (ca) { lines().forEach(l => { if (price(l, S.find(s => s.id === ca.dataset.colAll)) != null) st.assign[l.id] = ca.dataset.colAll; }); render(); toast('Asignaste a ' + S.find(s => s.id === ca.dataset.colAll).name + ' todo lo que tiene.'); return; }
+    const all = t.closest('[data-all]'); if (all) { const s = S.find(x => x.id === all.dataset.all); st.assign = {}; lines().forEach(l => { if (price(l, s) != null) st.assign[l.id] = s.id; }); $('#todo-t').textContent = 'Todo a ' + s.short; $('#m-todo').classList.remove('open'); render(); return; }
+    if (t.closest('#cheap')) { st.assign = {}; lines().forEach(l => { const c = cheapest(l); if (c) st.assign[l.id] = c.s; }); render(); toast('Cada línea quedó con su proveedor más barato. Podés cambiar cualquiera a mano.'); return; }
+    if (t.closest('#ver-pedido') || t.closest('#confirmar')) { openEmitir(); return; }
+    if (t.closest('#enviar')) { location.href = 'd-pedido-enviado.html'; }
+  });
+  document.addEventListener('change', e => { const c = e.target.closest('[data-col]'); if (c) { st.hidden[c.dataset.col] = !c.checked; render(); } });
+  $('#bomsel').addEventListener('choice', e => { st.bom = e.detail; st.assign = {}; App.setParam('bom', st.bom === 'alternativo' ? 'alternativo' : null); render(); });
+  $('#chips').addEventListener('choice', e => { st.chip = e.detail; render(); });
+  $('#q').addEventListener('input', e => { st.q = e.target.value; render(); });
+  function openEmitir() {
+    const ls = lines(); const by = {};
+    ls.forEach(l => { const s = st.assign[l.id]; if (s) (by[s] = by[s] || []).push(l); });
+    const keys = Object.keys(by);
+    $('#emitir-b').innerHTML = keys.length ? keys.map(id => { const s = S.find(x => x.id === id); const t = by[id].reduce((a, l) => a + price(l, s) * l.qty, 0);
+      return `<div class="card pad" style="box-shadow:none;padding:16px"><div class="row between"><div class="row"><span class="av sq soft">${s.short.slice(0, 2).toUpperCase()}</span><div><div class="b">${s.name}</div><div class="xs muted">${by[id].length} líneas · entrega ${s.lead} · ${s.city}</div></div></div><div class="b">${money(t)}</div></div>
+      <div class="xs muted mt-8">${by[id].map(l => l.qty + ' × ' + l.base + ' ' + l.text).join(' · ')}</div></div>`; }).join('') +
+      (ls.length - Object.values(by).flat().length ? `<div class="note warn">${I('alert')}<span>${ls.length - Object.values(by).flat().length} líneas quedan sin proveedor y no se piden. Podés pedirlas después con una cotización nueva.</span></div>` : '') +
+      `<div class="row between"><span class="b">Total de la solicitud</span><span class="b lg" style="color:var(--primary)">${money(total())}</span></div>`
+      : `<div class="note warn">${I('alert')}<span>Todavía no asignaste ninguna línea. Usá «Más barato por línea» o tocá un precio en la matriz.</span></div>`;
+    $('#enviar').disabled = !keys.length;
+    App.open('emitir');
+  }
+  if (Q('dialogo') === 'emitir') { lines().forEach(l => { const c = cheapest(l); if (c) st.assign[l.id] = c.s; }); }
+  render();
+  if (Q('dialogo') === 'emitir') setTimeout(openEmitir, 0);
+  App.icons();
+})();
+</script>
+</body>
+</html>

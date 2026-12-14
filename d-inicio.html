@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Inicio · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* ---- Barra y pie públicos (PublicNavbar + LandingFooter) ---- */
+  #page.page { max-width: none; padding: 0; gap: 0; display: block; }
+  .cnt { max-width: 1440px; margin: 0 auto; padding: 0 36px; }
+  .pn { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--landing-wire); background: rgba(246,247,252,.82); backdrop-filter: blur(12px); }
+  .pn-in { max-width: 1440px; margin: 0 auto; height: 82px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .lk { display: inline-flex; align-items: flex-end; gap: 6px; color: var(--landing-paper); cursor: pointer; }
+  .lk .m svg { height: 34px; width: auto; display: block; }
+  .lk .w svg { height: 25px; width: auto; display: block; }
+  .pn-menus { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+  .nm { position: relative; }
+  .nm-t { display: flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 999px; font-size: .889rem; color: var(--landing-paper-muted); cursor: pointer; }
+  .nm-t .ic { width: 14px; height: 14px; transition: transform .3s; }
+  .nm-t.cur { color: var(--landing-paper); font-weight: 500; }
+  .nm:hover .nm-t, .nm.open .nm-t, .nm:focus-within .nm-t { background: var(--landing-volt-soft); color: var(--landing-paper); }
+  .nm:hover .nm-t .ic, .nm.open .nm-t .ic { transform: rotate(180deg); }
+  .nm-p { display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 12px; z-index: 40; }
+  .nm:hover .nm-p, .nm.open .nm-p, .nm:focus-within .nm-p { display: block; }
+  .nm-box { width: 256px; background: rgba(255,255,255,.97); border: 1px solid var(--landing-wire); border-radius: 24px; padding: 12px; box-shadow: 0 30px 80px -30px rgb(0 60 130 / .45); display: grid; }
+  .nm-box.two { width: 544px; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); column-gap: 8px; }
+  .nm-box a { display: block; padding: 10px 12px; border-radius: 12px; color: var(--landing-paper); font-size: .944rem; cursor: pointer; }
+  .nm-box a:hover { background: var(--landing-volt-soft); color: var(--landing-volt); }
+  .pn-login { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: var(--landing-paper); font-weight: 500; font-size: .889rem; cursor: pointer; }
+  .pn-login:hover { background: rgba(11,13,18,.06); }
+  .pf { border-top: 1px solid var(--landing-wire); }
+  .pf-top { display: flex; justify-content: space-between; gap: 40px; padding-top: 64px; }
+  .pf-top p { color: var(--landing-paper-muted); font-size: .833rem; padding-top: 12px; }
+  .pf-cols { display: flex; gap: 48px; flex-wrap: wrap; }
+  .pf-cols h2 { font-size: .667rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--landing-paper-muted); margin-bottom: 14px; }
+  .pf-cols a { display: block; color: var(--landing-paper); font-size: .833rem; margin-bottom: 10px; cursor: pointer; }
+  .pf-cols a:hover { color: var(--landing-celeste); }
+  .pf-bot { margin-top: 48px; border-top: 1px solid var(--landing-wire); padding: 24px 0; font-size: .722rem; color: var(--landing-paper-muted); }
+  .cta-o { background: #fff; border: 1px solid var(--landing-wire-strong); color: var(--landing-paper); }
+  .cta-o:hover { border-color: var(--landing-volt); color: var(--landing-volt); }
+  .teaser { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 32px; border: 1px solid var(--landing-wire); background: rgba(255,255,255,.9); border-radius: 32px; padding: 64px 80px; box-shadow: var(--landing-shadow); }
+  .teaser h2 { font-size: 2.8rem; line-height: 1.05; }
+  .teaser p { max-width: 672px; padding-top: 16px; font-size: 1.111rem; line-height: 1.6; color: var(--landing-paper-muted); }
+  .big { font-size: 3.6rem; line-height: 1; }
+  .lead { color: var(--landing-paper-muted); line-height: 1.6; }
+  .bt { border-top: 1px solid var(--landing-wire); }
+
+  /* ---- Portada ---- */
+  .hero { min-height: 820px; display: flex; flex-direction: column; justify-content: center; padding: 56px 36px 96px; max-width: 1440px; margin: 0 auto; }
+  .hero h1 { font-size: 5rem; line-height: .95; max-width: 16ch; }
+  .hero h1 > span { display: block; }
+  .rot { transition: opacity .35s, transform .35s; display: inline-block; }
+  .rot.out { opacity: 0; transform: translateY(12px); }
+  .hero .sub { max-width: 672px; padding-top: 32px; font-size: 1.111rem; line-height: 1.65; color: var(--landing-paper-muted); }
+
+  /* ---- Dos lados ---- */
+  .two-sides { padding: 96px 0; }
+  .ts-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 64px; align-items: center; margin-top: 48px; }
+  .ts-item { border-top: 1px solid var(--landing-wire); position: relative; }
+  .ts-item:last-child { border-bottom: 1px solid var(--landing-wire); }
+  .ts-item::before { content: ''; position: absolute; top: -1px; left: 0; height: 2px; width: 0; background: var(--landing-gradient); transition: width .7s; }
+  .ts-item.on::before { width: 75%; }
+  .ts-item > button { width: 100%; text-align: left; border: 0; background: none; padding: 20px 0; font-size: 1.333rem; letter-spacing: -.02em; color: rgba(11,13,18,.8); }
+  .ts-item.on > button { font-weight: 600; color: var(--landing-paper); }
+  .ts-body { display: none; padding-bottom: 28px; }
+  .ts-item.on .ts-body { display: block; }
+  .ts-body .k { font-weight: 600; font-size: 1rem; }
+  .ts-body p { padding-top: 10px; max-width: 448px; }
+
+  /* ---- Maquetas ---- */
+  .mock { background: #fff; border: 1px solid var(--landing-wire); border-radius: 24px; box-shadow: var(--landing-shadow); overflow: hidden; }
+  .mock-bar { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--landing-wire); background: var(--landing-ink); }
+  .mock-bar .dots { display: flex; gap: 6px; }
+  .mock-bar .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--landing-wire-strong); display: block; }
+  .mock-bar .t { font-weight: 600; font-size: .833rem; }
+  .mock-b { padding: 18px 20px; }
+  .mrow { display: grid; grid-template-columns: 1fr 70px 110px; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--landing-wire); font-size: .833rem; }
+  .mrow.h { font-size: .667rem; color: var(--landing-paper-muted); text-transform: uppercase; letter-spacing: .06em; padding-top: 0; }
+  .mrow .q, .mrow .p { text-align: right; font-variant-numeric: tabular-nums; }
+  .mfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; }
+  .avs { display: flex; }
+  .avs .av { width: 30px; height: 30px; font-size: .611rem; border: 2px solid #fff; margin-left: -8px; }
+  .avs .av:first-child { margin-left: 0; }
+  .contact { border: 1px solid rgba(0,153,107,.3); background: rgba(0,153,107,.06); border-radius: 16px; padding: 12px 14px; font-size: .833rem; }
+  .bp-stage { border-radius: 28px; padding: 28px; }
+
+  /* ---- Tableros ---- */
+  .boards { padding: 128px 0; }
+  .bcard { background: #fff; border: 1px solid var(--landing-wire); border-radius: 24px; padding: 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; box-shadow: var(--shadow-surface); }
+  .bcard .n { font-size: 1.9rem; font-weight: 640; letter-spacing: -.045em; padding-top: 8px; }
+  .bcard .c { font-size: 3rem; font-weight: 640; letter-spacing: -.045em; line-height: 1; display: block; text-align: right; }
+  .chipt { display: inline-flex; margin-top: 12px; border-radius: 999px; padding: 3px 10px; font-size: .667rem; font-weight: 600; }
+  .chipt.volt { background: var(--landing-volt-soft); color: var(--landing-volt); }
+  .chipt.copper { background: var(--landing-copper-soft); color: var(--landing-copper); }
+  .diagram { margin-top: 24px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 32px; padding: 12px; box-shadow: var(--shadow-surface); }
+  .dg { display: grid; grid-template-columns: 1fr 280px; gap: 12px; }
+  .dg-plan { position: relative; border-radius: 24px; overflow: hidden; }
+  .dg-plan svg { display: block; width: 100%; height: auto; }
+  .dg-plan .fname { position: absolute; left: 16px; bottom: 14px; font-family: var(--mono); font-size: .667rem; background: #fff; border: 1px solid var(--landing-wire); border-radius: 999px; padding: 3px 10px; }
+  .sweep { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--landing-detect); box-shadow: 0 0 18px 4px rgba(22,163,74,.35); left: 0; animation: sw 1.8s ease-in-out forwards; }
+  @keyframes sw { from { left: 0; opacity: 1; } 92% { opacity: 1; } to { left: 100%; opacity: 0; } }
+  .box { opacity: 0; animation: boxin .25s ease-out forwards; }
+  @keyframes boxin { to { opacity: 1; } }
+  .tally { border: 1px solid var(--landing-wire); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .tally .r { display: flex; justify-content: space-between; align-items: center; font-size: .833rem; padding: 8px 0; border-bottom: 1px solid var(--landing-wire); }
+  .tally .r b { font-family: var(--mono); font-size: 1rem; }
+
+  /* ---- Carrusel ---- */
+  .feat { padding: 128px 0 96px; overflow: hidden; text-align: center; }
+  .feat h2 { max-width: 20ch; margin: 0 auto; }
+  .arrows { display: flex; gap: 8px; justify-content: center; margin-top: 32px; }
+  .arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--landing-wire); background: #fff; display: grid; place-items: center; color: var(--landing-paper); }
+  .arrow:hover { border-color: var(--landing-volt); color: var(--landing-volt); }
+  .arrow[disabled] { opacity: .35; pointer-events: none; }
+  .track { display: flex; gap: 20px; overflow-x: auto; padding: 8px 36px 40px; margin-top: 48px; scroll-behavior: smooth; scrollbar-width: none; text-align: left; }
+  .track::-webkit-scrollbar { display: none; }
+  .fc { flex: none; width: 416px; height: 528px; background: #fff; border: 1px solid var(--landing-wire); border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; transition: transform .4s, box-shadow .4s; }
+  .fc:hover { transform: translateY(-6px); box-shadow: 0 32px 70px -34px rgb(0 60 130 / .5); }
+  .fc-h { padding: 28px 28px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .fc-i { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--landing-volt); border: 1px solid rgba(0,88,190,.3); background: var(--landing-volt-soft); }
+  .fc h3 { font-size: 1.333rem; font-weight: 600; letter-spacing: -.02em; padding-top: 6px; }
+  .fc p { font-size: .889rem; line-height: 1.55; color: var(--landing-paper-muted); }
+  .stage { margin: 0 12px 12px; flex: 1; border-radius: 22px; background: radial-gradient(260px 200px at 50% 50%, rgba(0,88,190,.14), transparent 70%), var(--landing-ink); display: grid; place-items: center; padding: 20px; }
+  .mini { background: #fff; border: 1px solid var(--landing-wire); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow-surface); width: 280px; font-size: .722rem; }
+  .mini .r { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--landing-wire); }
+  .mini .r:last-child { border-bottom: 0; }
+  .fmt { display: flex; gap: 10px; }
+  .fmt span { width: 74px; height: 92px; border-radius: 12px; background: #fff; border: 1px solid var(--landing-wire); display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: .833rem; color: var(--landing-volt); box-shadow: var(--shadow-surface); }
+</style>
+</head>
+<body data-role="public" class="pub" data-pub="">
+<div id="page" class="page">
+
+  <section class="hero" id="inicio" aria-label="Del tablero al proveedor, en un solo circuito.">
+    <h1 class="headline">
+      <span>Del tablero</span>
+      <span>al proveedor,</span>
+      <span><span class="rot grad-text" id="rot">en un solo circuito.</span></span>
+    </h1>
+    <p class="sub">Los ingenieros suben los planos de sus tableros, en DXF, DWG o PDF, y liard arma la lista de materiales. Los proveedores la reciben, la valorizan con su catálogo y quedan en contacto para cerrar la compra.</p>
+    <div class="row wrap" style="padding-top:40px">
+      <a class="btn btn-cta btn-lg" data-href="d-registro.html">Crear cuenta<span data-i="arrow-ur"></span></a>
+      <a class="btn btn-lg cta-o" data-href="d-precios.html">Ver precios<span data-i="arrow-ur"></span></a>
+    </div>
+    <p class="sm" style="padding-top:20px;color:var(--landing-paper-muted)">Ingenieros y proveedores usan la misma cuenta: elegís tu rol al empezar.</p>
+  </section>
+
+  <section class="two-sides bt" id="dos-lados" aria-label="Una lista, dos lados.">
+    <div class="cnt">
+      <div class="row between" style="align-items:flex-end">
+        <h2 class="headline big">Una lista, dos lados.</h2>
+        <p class="lead" style="max-width:448px">liard no es solo para quien diseña el tablero. Del otro lado está quien vende el material, y los dos trabajan sobre la misma lista.</p>
+      </div>
+      <div class="ts-grid">
+        <ol style="list-style:none;margin:0;padding:0" id="ts-list">
+          <li class="ts-item on" data-ts="ing">
+            <button type="button">Para ingenieros</button>
+            <div class="ts-body">
+              <div class="k">Del plano al proveedor, sin planillas en el medio.</div>
+              <p class="lead">Subís los tableros en DXF, DWG o PDF, la lista de materiales sale del plano sin contar a mano y comparás el mismo listado contra los catálogos de varios proveedores.</p>
+              <a class="btn cta-o mt-24" data-href="d-ingenieros.html">Conocer más<span data-i="arrow-ur"></span></a>
+            </div>
+          </li>
+          <li class="ts-item" data-ts="prov">
+            <button type="button">Para proveedores</button>
+            <div class="ts-body">
+              <div class="k">Tu catálogo, donde se decide la compra.</div>
+              <p class="lead">Recibís solicitudes de obras reales, con materiales y cantidades. Aceptás desde tu panel y quedan en contacto para cerrar entre ustedes.</p>
+              <a class="btn cta-o mt-24" data-href="d-proveedores-landing.html">Conocer más<span data-i="arrow-ur"></span></a>
+            </div>
+          </li>
+        </ol>
+        <div id="ts-mock"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="boards" id="tableros">
+    <div class="cnt">
+      <div class="row between" style="align-items:flex-end">
+        <h2 class="headline big" style="max-width:15ch">Cada tablero, contado símbolo por símbolo.</h2>
+        <p class="lead" style="max-width:448px">Subís el plano y la detección recorre el unifilar entero: cada interruptor, cada diferencial, cada circuito. Abajo, un unifilar como los que vas a subir, contado símbolo por símbolo.</p>
+      </div>
+      <ul class="grid g3" style="list-style:none;padding:0;margin:48px 0 0" id="board-cards"></ul>
+      <div class="diagram"><div class="dg">
+        <div class="dg-plan blueprint" id="dg-plan" role="img" aria-label="Unifilar de un tablero seccional: la barra de alimentación, cuatro diferenciales y los circuitos que salen de cada uno, recorridos por la detección."></div>
+        <div class="tally">
+          <div class="row between"><span class="b">Conteo</span><span class="badge ok"><span class="dot"></span>Procesado</span></div>
+          <div id="tally"></div>
+          <div class="row between xs muted"><span>Total</span><b class="mono" id="tally-total" style="color:var(--landing-paper)">0</b></div>
+          <button class="btn cta-o btn-sm" type="button" id="re-sweep"><span data-i="refresh"></span>Recorrer de nuevo</button>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="feat bt" id="funciones" aria-label="Todo lo que necesitás, del plano a la compra.">
+    <h2 class="headline big">Todo lo que necesitás, del plano a la compra.</h2>
+    <div class="arrows">
+      <button class="arrow" type="button" id="prev" aria-label="Funciones anteriores" disabled><span data-i="arrow-l"></span></button>
+      <button class="arrow" type="button" id="next" aria-label="Funciones siguientes"><span data-i="chev-r"></span></button>
+    </div>
+    <ul class="track" id="track" style="list-style:none;margin-bottom:0"></ul>
+    <div class="row" style="justify-content:center;margin-top:24px">
+      <a class="btn btn-lg cta-o" data-href="d-funciones.html">Ver todas las funciones<span data-i="arrow-ur"></span></a>
+    </div>
+  </section>
+
+  <section class="cnt" style="padding-bottom:128px" aria-labelledby="precios-titulo">
+    <div class="teaser">
+      <div><h2 class="headline" id="precios-titulo">Planes y precios</h2><p>liard tiene planes para el ingeniero que trabaja solo, para equipos y para proveedores. Sin plan gratuito para ingenieros; el proveedor arranca con una prueba gratis.</p></div>
+      <a class="btn btn-cta btn-lg" data-href="d-precios.html">Más información<span data-i="arrow-ur"></span></a>
+    </div>
+  </section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  /* ===== Barra y pie (mismo bloque en todas las páginas públicas) ===== */
+  function pubShell() {
+    const lockup = '<span class="lk"><span class="m">' + App.MARK + '</span><span class="w">' + App.WORD + '</span></span>';
+    const MENUS = [
+      ['productos', 'Productos', 'd-ingenieros.html', [['liard para ingenieros', 'd-ingenieros.html'], ['liard para proveedores', 'd-proveedores-landing.html']]],
+      ['funciones', 'Funciones', 'd-funciones.html', [['Planos y detección', 'd-funciones.html#planos'], ['Lista de materiales', 'd-funciones.html#lista'], ['Cotización y pedidos', 'd-funciones.html#cotizacion'], ['Para proveedores', 'd-funciones.html#proveedores'], ['Equipo y seguridad', 'd-funciones.html#equipo'], ['Inteligencia artificial', 'd-funciones.html#ia']]],
+      ['business', 'Business', 'd-business.html', [['Descripción general', 'd-business.html'], ['Roles y permisos', 'd-business.html#roles'], ['Auditoría', 'd-business.html#auditoria'], ['Seguridad', 'd-business.html#seguridad'], ['Precios para equipos', 'd-precios.html?tab=business']]],
+      ['precios', 'Precios', 'd-precios.html', [['Descripción general', 'd-precios.html'], ['Individual y Pro', 'd-precios.html?tab=personal'], ['Business', 'd-precios.html?tab=business'], ['Proveedores', 'd-precios.html?tab=proveedores']]],
+    ];
+    const cur = document.body.dataset.pub || '';
+    const open = Q('menu');
+    const nav = '<header class="pn"><nav class="pn-in" aria-label="Principal">' +
+      '<a data-href="d-inicio.html" aria-label="liard, ir al inicio">' + lockup + '</a>' +
+      '<ul class="pn-menus">' + MENUS.map(([id, t, h, links]) => '<li class="nm' + (open === id ? ' open' : '') + '"><a class="nm-t' + (cur === id ? ' cur' : '') + '" data-href="' + h + '" aria-haspopup="true" tabindex="0">' + t + I('chev-d') + '</a>' +
+        '<div class="nm-p"><div class="nm-box' + (links.length > 5 ? ' two' : '') + '">' + links.map(([l, hh]) => '<a data-href="' + hh + '" tabindex="0">' + l + '</a>').join('') + '</div></div></li>').join('') + '</ul>' +
+      '<div class="row gap-8"><a class="pn-login" data-href="d-login.html">Iniciar sesión</a><a class="btn btn-cta" data-href="d-registro.html">Crear cuenta' + I('arrow-ur') + '</a></div>' +
+      '</nav></header>';
+    const COLS = [
+      ['Productos', [['Para ingenieros', 'd-ingenieros.html'], ['Para proveedores', 'd-proveedores-landing.html'], ['Business', 'd-business.html']]],
+      ['Recursos', [['Funciones', 'd-funciones.html'], ['Precios', 'd-precios.html']]],
+      ['Cuenta', [['Iniciar sesión', 'd-login.html'], ['Crear cuenta', 'd-registro.html']]],
+      ['Legal', [['Términos', 'd-legal.html?doc=terminos'], ['Privacidad', 'd-legal.html?doc=privacidad'], ['Cookies', 'd-legal.html?doc=cookies'], ['Botón de arrepentimiento', 'd-legal.html?doc=arrepentimiento'], ['Botón de baja', 'd-legal.html?doc=baja']]],
+    ];
+    const foot = '<footer class="pf" id="contacto"><div class="cnt"><div class="pf-top"><div style="max-width:320px"><a data-href="d-inicio.html" aria-label="liard, ir al inicio">' + lockup + '</a><p>Tableros, materiales y proveedores, en un solo circuito.</p></div>' +
+      '<div class="pf-cols">' + COLS.map(([t, links]) => '<nav aria-label="' + t + '"><h2>' + t + '</h2>' + links.map(([l, h]) => '<a data-href="' + h + '">' + l + '</a>').join('') + '</nav>').join('') + '</div></div>' +
+      '<div class="pf-bot">© 2026 liard. Todos los derechos reservados.</div></div></footer>';
+    const page = document.getElementById('page');
+    page.insertAdjacentHTML('afterbegin', nav);
+    page.insertAdjacentHTML('beforeend', foot);
+  }
+  pubShell();
+
+  /* ===== Título que rota ===== */
+  const LINES = ['en un solo circuito.', 'sin contar a mano.', 'sin planillas.', 'sin idas y vueltas.'];
+  let li = 0;
+  const rot = document.getElementById('rot');
+  setTimeout(function cycle() {
+    rot.classList.add('out');
+    setTimeout(() => { li = (li + 1) % LINES.length; rot.textContent = LINES[li]; rot.classList.remove('out'); }, 350);
+    setTimeout(cycle, 2800);
+  }, 2400);
+
+  /* ===== Maquetas de los dos productos ===== */
+  const BOM = [['TM C-60 2x10 A', 38, [18420, 17960, 19105]], ['Diferencial 2x25 A', 11, [61380, 63900, 60215]], ['Contactor 12 A AC3', 9, [24750, 23990, 25310]], ['Fusible NH 00 63 A', 6, [8940, 9215, 8610]]];
+  const PROVS = ['Eléctrica Saavedra', 'Distribuidora Norte', 'Casa Rovella'];
+  const ars = n => '$' + n.toLocaleString('es-AR');
+  function engMock() {
+    return '<div class="mock" role="group" aria-label="Ejemplo de la vista del ingeniero: la lista de materiales del tablero TS-1P con el mejor precio estimado de cada línea y el botón para pedir cotización.">' +
+      '<div class="mock-bar"><span class="dots"><i></i><i></i><i></i></span><span class="t grow">Lista de materiales · TS-1P</span><span class="badge info">Ejemplo interactivo</span></div>' +
+      '<div class="mock-b"><div class="mrow h"><span>Material</span><span class="q">Cant.</span><span class="p">Mejor precio</span></div>' +
+      BOM.map(r => '<div class="mrow"><span>' + r[0] + '</span><span class="q mono">' + r[1] + '</span><span class="p mono">' + ars(Math.min(...r[2])) + '</span></div>').join('') +
+      '<div id="quote-res" hidden></div>' +
+      '<div class="mfoot"><div class="row gap-8"><span class="avs"><span class="av">DN</span><span class="av" style="background:var(--landing-celeste)">CR</span><span class="av" style="background:var(--landing-copper)">ES</span></span><span class="xs muted">3 proveedores con precio</span></div>' +
+      '<button class="btn btn-cta btn-sm" type="button" id="gen-quote">Generar cotización</button></div></div></div>';
+  }
+  function supMock() {
+    return '<div class="mock" role="group" aria-label="Ejemplo de la vista del proveedor: la solicitud SOL-0412 de la obra Altos del Sauce con sus líneas y los botones para aceptarla o rechazarla.">' +
+      '<div class="mock-bar"><span class="dots"><i></i><i></i><i></i></span><span class="t grow">Distribuidora Norte · Solicitudes</span><span class="badge info">Ejemplo interactivo</span></div>' +
+      '<div class="mock-b"><div class="row between"><div><div class="b">SOL-0412 · Obra Altos del Sauce</div><div class="xs muted">14 líneas · $1.284.310</div></div><span class="badge info" id="req-st">Recibida</span></div>' +
+      '<div class="mt-8">' + BOM.map(r => '<div class="mrow" style="grid-template-columns:1fr 70px"><span>' + r[0] + '</span><span class="q mono">' + r[1] + '</span></div>').join('') + '</div>' +
+      '<div id="req-actions" class="mfoot"><span class="xs muted grow">Al aceptar se comparten los datos de contacto de las dos partes.</span><button class="btn btn-outline btn-sm" type="button" data-req="rej">Rechazar</button><button class="btn btn-cta btn-sm" type="button" data-req="acc">Aceptar</button></div>' +
+      '<div id="req-done" hidden class="mt-12"></div></div></div>';
+  }
+  const tsMock = document.getElementById('ts-mock');
+  function showMock(k) {
+    document.querySelectorAll('.ts-item').forEach(x => x.classList.toggle('on', x.dataset.ts === k));
+    tsMock.innerHTML = k === 'ing' ? engMock() : supMock();
+    tsMock.querySelectorAll('[data-i]').forEach(s => s.outerHTML = I(s.dataset.i));
+    App.report();
+  }
+  document.getElementById('ts-list').addEventListener('click', e => { const b = e.target.closest('.ts-item > button'); if (b) showMock(b.parentElement.dataset.ts); });
+  showMock(Q('producto') === 'proveedores' ? 'prov' : 'ing');
+  tsMock.addEventListener('click', e => {
+    const g = e.target.closest('#gen-quote');
+    if (g) {
+      if (g.dataset.done) return;
+      g.innerHTML = I('loader', 'spin') + 'Pidiendo precio a 3 proveedores…'; g.disabled = true;
+      setTimeout(() => {
+        g.disabled = false; g.dataset.done = '1'; g.className = 'btn btn-soft btn-sm'; g.innerHTML = I('check') + 'Llegaron los 3 precios';
+        const res = document.getElementById('quote-res');
+        res.hidden = false;
+        res.innerHTML = '<div class="mrow h" style="grid-template-columns:1fr repeat(3,96px);padding-top:14px"><span>Material</span>' + PROVS.map(p => '<span class="p">' + p.split(' ')[1] + '</span>').join('') + '</div>' +
+          BOM.map(r => { const m = Math.min(...r[2]); return '<div class="mrow" style="grid-template-columns:1fr repeat(3,96px)"><span>' + r[0] + '</span>' + r[2].map(v => '<span class="p mono" style="' + (v === m ? 'color:var(--success-foreground);font-weight:700' : '') + '">' + ars(v) + (v === m ? ' <span class="badge ok" style="height:18px;padding:0 6px">Mejor</span>' : '') + '</span>').join('') + '</div>'; }).join('') +
+          '<div class="xs mt-8"><a class="link" data-href="d-registro.html">Probalo con tu cuenta</a></div>';
+        App.report();
+      }, 1300);
+      return;
+    }
+    const r = e.target.closest('[data-req]');
+    if (r) {
+      const acc = r.dataset.req === 'acc';
+      document.getElementById('req-actions').hidden = true;
+      const st = document.getElementById('req-st'); st.textContent = acc ? 'Aceptada' : 'Rechazada'; st.className = 'badge ' + (acc ? 'ok' : 'err');
+      const d = document.getElementById('req-done'); d.hidden = false;
+      d.innerHTML = (acc ? '<div class="contact"><div class="b">Contacto del ingeniero</div><div>Mariana Ferrari · Estudio Ferrari</div><div class="mono xs mt-4">11 4567-8901 · mariana@estudioferrari.example</div></div>' : '<div class="note">' + I('x-circle') + '<span>Solicitud rechazada.</span></div>') +
+        '<div class="row between mt-12"><a class="link xs" data-href="d-registro.html">Probalo con tu cuenta</a><button class="btn btn-ghost btn-sm" type="button" id="req-undo">' + I('undo') + 'Deshacer</button></div>';
+      App.report();
+      return;
+    }
+    if (e.target.closest('#req-undo')) { toast('Se deshizo la respuesta. La solicitud vuelve a estar recibida.'); showMock('prov'); }
+  });
+
+  /* ===== Tableros y unifilar ===== */
+  const BOARDS = [['TS-1P', 'ts-1p-piso1.dxf', 21, 'Procesado', 'volt'], ['TDE', 'TDE.dxf', 124, 'Procesado', 'volt'], ['TSESC', 'TSESC.dxf', 58, 'En revisión', 'copper']];
+  document.getElementById('board-cards').innerHTML = BOARDS.map(b => '<li class="bcard"><div class="trunc"><p class="mono xs" style="color:var(--landing-paper-muted)">' + b[1] + '</p><p class="n">' + b[0] + '</p><span class="chipt ' + b[4] + '">' + b[3] + '</span></div><p><span class="c grad-text">' + b[2] + '</span><span class="xs" style="color:var(--landing-paper-muted)">componentes</span></p></li>').join('');
+  const GROUPS = [['Q2', '25A 30mA', [['Q5', '10A', 'C1'], ['Q6', '10A', 'C7'], ['Q7', '10A', 'C9'], ['Q8', '16A', 'C10']]], ['Q3', '25A 30mA', [['Q9', '10A', 'C2'], ['Q10', '10A', 'C3'], ['Q11', '16A', 'C4'], ['Q12', '16A', 'T1']]], ['Q4', '40A 30mA', [['Q13', '16A', 'T2'], ['Q14', '16A', 'T3'], ['Q15', '20A', 'T6'], ['Q16', '20A', 'T7']]], ['Q17', '25A 30mA', [['Q18', '16A', 'U1'], ['Q19', '16A', 'U2'], ['Q20', '10A', 'U3'], ['Q21', '10A', 'U4']]]];
+  function diagram() {
+    const W = 1060, H = 430, blue = '#0058be';
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" font-family="JetBrains Mono, monospace" font-size="11" fill="none" stroke="' + blue + '" stroke-width="1.6">';
+    // acometida, seccionador y barra
+    s += '<path d="M90 30 V70"/><text x="100" y="40" fill="' + blue + '" stroke="none">3~ 380 V</text>';
+    s += '<path d="M90 70 L104 96 M90 100 V130"/><text x="112" y="92" fill="' + blue + '" stroke="none">Q1 SEC 40A</text>';
+    s += '<path d="M60 130 H' + (W - 40) + '" stroke-width="3"/>';
+    const boxes = []; let k = 0;
+    GROUPS.forEach((g, gi) => {
+      const x = 150 + gi * 235;
+      s += '<path d="M' + x + ' 130 V160"/><rect x="' + (x - 12) + '" y="160" width="24" height="34" rx="3"/><path d="M' + (x - 6) + ' 170 L' + (x + 6) + ' 184"/><path d="M' + x + ' 194 V220"/>';
+      s += '<text x="' + (x + 18) + '" y="174" fill="' + blue + '" stroke="none">' + g[0] + '</text><text x="' + (x + 18) + '" y="188" fill="' + blue + '" stroke="none" opacity=".75">' + g[1] + '</text>';
+      boxes.push([x - 20, 152, 40, 50, 'DIF', k++]);
+      s += '<path d="M' + (x - 75) + ' 220 H' + (x + 75) + '"/>';
+      g[2].forEach((f, fi) => {
+        const fx = x - 75 + fi * 50;
+        s += '<path d="M' + fx + ' 220 V260 M' + fx + ' 262 L' + (fx + 10) + ' 284 M' + fx + ' 288 V350"/><circle cx="' + fx + '" cy="262" r="2" fill="' + blue + '"/>';
+        s += '<text x="' + (fx - 12) + '" y="306" fill="' + blue + '" stroke="none" font-size="10">' + f[0] + '</text><text x="' + (fx - 12) + '" y="320" fill="' + blue + '" stroke="none" font-size="10" opacity=".7">' + f[1] + '</text><text x="' + (fx - 10) + '" y="368" fill="' + blue + '" stroke="none" font-size="10">' + f[2] + '</text>';
+        boxes.push([fx - 16, 252, 36, 42, 'TM', k++]);
+      });
+    });
+    boxes.unshift([76, 64, 48, 42, 'SEC', -1]);
+    boxes.forEach((b, i) => {
+      s += '<g class="box" style="animation-delay:' + (0.1 + i * 0.07).toFixed(2) + 's"><rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" rx="3" stroke="#16a34a" stroke-width="2" fill="rgba(22,163,74,.08)"/><rect x="' + b[0] + '" y="' + (b[1] - 14) + '" width="' + (b[4].length * 8 + 8) + '" height="13" rx="2" fill="#16a34a" stroke="none"/><text x="' + (b[0] + 4) + '" y="' + (b[1] - 4) + '" fill="#fff" stroke="none" font-size="9">' + b[4] + '</text></g>';
+    });
+    s += '</svg>';
+    return { svg: s, n: boxes.length };
+  }
+  const TALLY = [['Termomagnético C-60', 'TM', 16], ['Diferencial 30 mA', 'DIF', 4], ['Seccionador 40 A', 'SEC', 1]];
+  function sweep() {
+    const d = diagram();
+    document.getElementById('dg-plan').innerHTML = '<span class="fname">ts-1p-piso1.dxf</span>' + d.svg + '<span class="sweep"></span>';
+    const tally = document.getElementById('tally'), tot = document.getElementById('tally-total');
+    tally.innerHTML = TALLY.map(t => '<div class="r"><span><span class="tagmono" style="margin-right:8px">' + t[1] + '</span>' + t[0] + '</span><b data-max="' + t[2] + '">0</b></div>').join('');
+    const end = 0.1 + d.n * 0.07;
+    let t0 = performance.now();
+    (function tick(now) {
+      const p = Math.min(1, (now - t0) / (end * 1000));
+      let sum = 0;
+      tally.querySelectorAll('b').forEach(b => { const v = Math.round(+b.dataset.max * p); b.textContent = v; sum += v; });
+      tot.textContent = sum;
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  sweep();
+  document.getElementById('re-sweep').addEventListener('click', sweep);
+
+  /* ===== Carrusel de funciones ===== */
+  const mini = rows => '<div class="mini">' + rows.map(r => '<div class="r"><span>' + r[0] + '</span><b class="mono">' + r[1] + '</b></div>').join('') + '</div>';
+  const SLIDES = [
+    ['DXF, DWG o PDF', 'Subí el plano como sale de AutoCAD: DXF, DWG o PDF. Del resto nos ocupamos al subirlo.', 'file-code', '<div class="fmt"><span>DXF</span><span>DWG</span><span>PDF</span></div>'],
+    ['Del plano a la lista', 'La detección recorre el unifilar, cuenta cada símbolo y arma la lista de materiales con IA.', 'scan', mini([['TM C-60 2x10 A', 38], ['Diferencial 2x25 A', 11], ['Contactor 12 A', 9], ['Confianza', '0,97']])],
+    ['Marcá uno, resolvé todos', 'Marcás un símbolo en el plano y liard encuentra los iguales para resolverlos de una vez.', 'target', '<div class="mini"><div class="b mb-8">Sin identificar</div><div class="row gap-6 wrap">' + [1, 2, 3, 4, 5].map(i => '<span class="tagmono" style="border-color:' + (i === 1 ? '#16a34a' : '#f59e0b') + '">#' + i + '</span>').join('') + '</div><div class="xs muted mt-8">Resolvelo una vez: te lo proponemos en los demás planos</div></div>'],
+    ['Cotización comparativa', 'Las ofertas de todos los proveedores en una matriz, con precio y plazo, para adjudicar por ítem o todo junto.', 'compare', mini([['Saavedra', '$18.420'], ['Norte · Mejor', '$17.960'], ['Rovella', '$19.105']])],
+    ['Pedidos a proveedores', 'Una solicitud por proveedor, y su estado hasta que confirma y quedan en contacto.', 'send', mini([['SOL-0412 · Norte', 'Aceptada'], ['SOL-0413 · Rovella', 'Recibida'], ['SOL-0414 · Saavedra', 'Pendiente']])],
+    ['Catálogo leído por IA', 'El proveedor sube su planilla tal como la tiene y la IA la vincula con el catálogo base. Solo confirma lo que no reconoce.', 'file-sheet', mini([['A9F74210 · iC60N 2P 10A', '✓'], ['LC1D12M7 · TeSys D', '✓'], ['Fila 18 · sin reconocer', '?']])],
+    ['Asistente liard', 'Preguntale cómo seguir: responde según la pantalla en la que estás y el estado de tu obra.', 'zap', '<div class="mini"><div class="msg me" style="margin-left:auto;font-size:.722rem">¿Qué me falta para cotizar?</div><div class="msg bot mt-8" style="font-size:.722rem">Te quedan 2 líneas sin especificación en el BOM. Resolvelas y tocá «Solicitar cotización».</div></div>'],
+    ['Tablero en 3D', 'El tablero armado en tres dimensiones, vinculado a su lista de materiales.', 'box', '<svg viewBox="0 0 160 140" width="180" fill="none" stroke="#0058be" stroke-width="2"><path d="M30 40 L90 15 L140 35 L80 60 Z" fill="#e5eefb"/><path d="M30 40 V115 L80 135 V60" fill="#fff"/><path d="M80 60 L140 35 V105 L80 135" fill="#f6f7fc"/><path d="M42 60 L70 72 M42 75 L70 87 M42 90 L70 102"/></svg>'],
+  ];
+  const track = document.getElementById('track');
+  track.innerHTML = SLIDES.map((s, i) => '<li class="fc"><div class="fc-h"><div class="row between"><span class="fc-i">' + I(s[2]) + '</span><span class="mono xs" style="color:var(--landing-paper-muted)">' + String(i + 1).padStart(2, '0') + '</span></div><h3>' + s[0] + '</h3><p>' + s[1] + '</p></div><div class="stage">' + s[3] + '</div></li>').join('');
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  function edges() { prev.disabled = track.scrollLeft <= 4; next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4; }
+  prev.addEventListener('click', () => track.scrollBy({ left: -436 }));
+  next.addEventListener('click', () => track.scrollBy({ left: 436 }));
+  track.addEventListener('scroll', edges, { passive: true });
+  edges();
+
+  document.querySelectorAll('[data-i]').forEach(s => s.outerHTML = I(s.dataset.i));
+  App.report();
+})();
+</script>
+</body>
+</html>

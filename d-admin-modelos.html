@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Modelos · Administración · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; font-size: .833rem; }
+  .kv span:nth-child(odd) { color: var(--muted-foreground); }
+  .reason { margin-top: 8px; }
+.ver.on td { background: var(--landing-volt-soft); }
+</style>
+</head>
+<body data-role="admin" data-admin="modelos" data-active="">
+<div id="page" class="page">
+  <div id="note"></div>
+  <section class="card pad row between"><div class="row"><span class="icon-tile"><span data-i="cpu"></span></span><div><div class="xs up muted b">En producción</div><div class="b lg" id="prod"></div><div class="xs muted" id="prod-d"></div></div></div>
+    <div class="row"><button class="btn btn-outline" id="rb"><span data-i="undo"></span>Volver a la anterior</button><button class="btn btn-primary" data-open="registrar"><span data-i="upload"></span>Registrar una versión</button></div></section>
+  <section class="card"><div style="padding:16px 20px"><b>Versiones</b><div class="xs muted">Una versión nunca se borra. Promover mueve el puntero de producción; los planos en curso siguen con el modelo con el que arrancaron.</div></div>
+    <table class="tbl" id="vt"><thead><tr><th>Versión</th><th>Arquitectura</th><th class="num">Resolución</th><th class="num">Recall del juez</th><th>sha256</th><th>Creada</th><th class="right">Acciones</th></tr></thead><tbody></tbody></table></section>
+  <section class="card"><div style="padding:16px 20px"><b>Cambios de producción</b></div><table class="tbl"><thead><tr><th>Fecha</th><th>De</th><th>A</th><th>Por</th><th>Motivo</th></tr></thead><tbody id="ht"></tbody></table></section>
+</div>
+<div class="modal" id="registrar"><div class="dialog wide">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2>Registrar una versión</h2><p>Los pesos se suben y se verifican; la ficha dice arquitectura, resolución e hiperparámetros.</p></div>
+  <form data-validate id="rf"><div class="dialog-b">
+    <label class="field">Versión<input class="input" required minlength="3" placeholder="rfdetr-small-2026-12" name="v"></label>
+    <div class="g2 grid"><label class="dropzone" style="padding:20px"><span data-i="file"></span><b class="sm">Pesos (.pth)</b><span class="xs muted">Hasta 300 MB</span></label><label class="dropzone" style="padding:20px"><span data-i="file-code"></span><b class="sm">Ficha (ficha.json)</b><span class="xs muted">Se valida antes de subir</span></label></div>
+    <label class="field">Notas<input class="input" placeholder="Por ejemplo: mejor recall en los planos de prueba"></label>
+    <div id="up" hidden><div class="xs muted">Subiendo los pesos.</div><div class="bar blue mt-4"><i style="width:68%"></i></div></div></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="rb2">Registrar</button></div></form>
+</div></div>
+<div class="modal" id="motivo"><div class="dialog">
+  <button type="button" class="x" data-close aria-label="Cerrar"><span data-i="x"></span></button>
+  <div class="dialog-h"><h2 id="mo-t">Confirmar</h2><p id="mo-p"></p></div>
+  <form data-validate id="mo-f"><div class="dialog-b"><label class="field">Motivo<textarea class="textarea" rows="3" required minlength="3" maxlength="500" placeholder="Queda registrado con tu nombre."></textarea><span class="xs muted">Entre 3 y 500 caracteres.</span></label></div>
+  <div class="dialog-f"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-primary" id="mo-b">Confirmar</button></div></form>
+</div></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+/* Acción con motivo: data-reason="Título|Descripción|Mensaje final" */
+(function () {
+  let msg = '', after = null;
+  window.askReason = function (t, p, m, fn) { App.$('#mo-t').textContent = t; App.$('#mo-p').textContent = p; msg = m; after = fn || null; App.$('#mo-f').reset(); App.open('motivo'); };
+  document.addEventListener('click', e => { const r = e.target.closest('[data-reason]'); if (r) { const [t, p, m] = r.dataset.reason.split('|'); askReason(t, p, m); } });
+  App.$('#mo-f').addEventListener('valid', () => { App.close('motivo'); toast(msg); if (after) after(); });
+})();
+</script>
+<script>
+(function () {
+  const { $ } = App;
+  const V = [['imagen', 'Modelo de la imagen', '—', '—', '0,81', '—', 'Desde siempre'], ['v3', 'rfdetr-small-2026-10', 'rfdetr-small', '1008', '0,86', '4f1c9a…e02b', '02/10/2026'], ['v4', 'rfdetr-small-2026-11', 'rfdetr-small', '1008', '0,88', 'a7d3e1…91c4', '06/11/2026'], ['v5', 'rfdetr-medium-2026-12', 'rfdetr-medium', '1120', '0,90', 'c2b88f…3ad7', '09/12/2026']];
+  const H = [['06/11/2026 · 14:10', 'rfdetr-small-2026-10', 'rfdetr-small-2026-11', 'Lucía Ferraro', 'Mejor recall en los planos de clientes'], ['02/10/2026 · 09:30', 'Modelo de la imagen', 'rfdetr-small-2026-10', 'Gonzalo Arce', 'Primera versión entrenada']];
+  let prod = Q('estado') === 'imagen' ? 'imagen' : 'v4';
+  const est = Q('estado');
+  const notes = { conflicto: ['err', 'x-circle', '<b>Alguien movió producción mientras mirabas.</b> Recargá: el puntero ya no está donde lo viste (409).'], 'sin-token': ['err', 'lock', '<b>Falta DETECTOR_MODEL_TOKEN en el servidor.</b> Sin él, el detector no acepta pesos: no se puede promover una versión (422).'], 'detector-no-responde': ['err', 'cloud-off', '<b>El detector no respondió al probar los pesos.</b> Producción quedó como estaba (502).'], imagen: ['info', 'info', 'Producción usa el modelo que viene dentro de la imagen del detector: no tiene pesos registrados ni ficha.'] };
+  if (notes[est]) $('#note').innerHTML = `<div class="note ${notes[est][0]}">${I(notes[est][1])}<span>${notes[est][2]}</span></div>`;
+  function render() {
+    const p = V.find(v => v[0] === prod);
+    $('#prod').textContent = p[1]; $('#prod-d').textContent = prod === 'imagen' ? 'Viene dentro de la imagen del detector.' : p[2] + ' · resolución ' + p[3] + ' · recall ' + p[4];
+    $('#vt tbody').innerHTML = V.slice().reverse().map(v => `<tr class="ver ${v[0] === prod ? 'on' : ''}"><td><b>${v[1]}</b>${v[0] === prod ? ' <span class="badge ok">En producción</span>' : ''}</td><td class="mono sm">${v[2]}</td><td class="num">${v[3]}</td><td class="num">${v[4]}</td><td class="mono xs">${v[5]}${v[5] !== '—' ? ` <button class="btn btn-ghost btn-icon btn-sm" aria-label="Copiar sha256" data-toast="Copiado">${I('copy')}</button>` : ''}</td><td class="sm">${v[6]}</td>
+      <td class="right">${v[0] === prod ? '' : `<button class="btn btn-outline btn-sm" data-promo="${v[0]}">Promover</button>`}</td></tr>`).join('');
+    $('#ht').innerHTML = H.map(h => `<tr><td class="sm">${h[0]}</td><td class="sm">${h[1]}</td><td class="sm b">${h[2]}</td><td class="sm">${h[3]}</td><td class="sm muted">${h[4]}</td></tr>`).join('');
+    App.report();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-promo]');
+    if (b) { const v = V.find(x => x[0] === b.dataset.promo); if (est === 'sin-token' && v[0] !== 'imagen') { toast('No se puede: falta DETECTOR_MODEL_TOKEN en el servidor.'); return; } askReason('Promover ' + v[1], 'Antes de mover el puntero, el detector carga los pesos y confirma arquitectura y resolución. Los planos en curso siguen con su modelo.', 'Producción ahora usa ' + v[1] + '.', () => { H.unshift(['14/12/2026 · ahora', V.find(x => x[0] === prod)[1], v[1], 'Lucía Ferraro', 'Desde el panel']); prod = v[0]; render(); }); }
+    if (e.target.closest('#rb')) { if (!H.length) { toast('No hay una promoción anterior a la que volver.'); return; } askReason('Volver a la versión anterior', 'Producción vuelve a ' + H[0][1] + '.', 'Volviste a ' + H[0][1] + '.', () => { const back = V.find(x => x[1] === H[0][1]); H.unshift(['14/12/2026 · ahora', V.find(x => x[0] === prod)[1], back[1], 'Lucía Ferraro', 'Rollback desde el panel']); prod = back[0]; render(); }); }
+  });
+  $('#rf').addEventListener('valid', () => { $('#up').hidden = false; $('#rb2').textContent = 'Registrando…'; setTimeout(() => { App.close('registrar'); toast('Versión registrada. Todavía no está en producción.'); $('#up').hidden = true; $('#rb2').textContent = 'Registrar'; }, 1200); });
+  render(); App.icons();
+})();
+</script>
+</body></html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Mis pedidos · liard</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  .obra-h { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+  .prov { display: grid; grid-template-columns: 48px 1.4fr 1fr 1fr 150px 130px; gap: 16px; align-items: center; padding: 14px 22px; border-top: 1px solid var(--border); cursor: pointer; }
+  .prov:first-of-type { border-top: 0; }
+  .prov:hover { background: var(--muted); }
+  .st-AWAITING { background: var(--warning-surface); color: var(--warning-foreground); }
+  .st-DECIDE { background: var(--landing-volt-soft); color: var(--primary); }
+  .st-ACCEPTED, .st-PARTIAL { background: var(--success-surface); color: var(--success-foreground); }
+  .st-REJECTED { background: var(--destructive-surface, #fdecec); color: var(--destructive); }
+</style>
+</head>
+<body data-role="engineer" data-active="pedidos">
+<div id="page" class="page">
+  <div class="ph"><h1 class="headline" style="font-size:1.75rem;margin:0">Mis pedidos</h1>
+    <p class="muted" style="margin:4px 0 0">Cada obra con sus pedidos: qué proveedor tiene que mover, qué te toca decidir y qué ya cerró.</p></div>
+  <div class="g4 grid" id="kpis"></div>
+  <section class="card pad row between">
+    <div class="input-ic" style="width:420px"><span data-i="search"></span><input class="input search" id="q" placeholder="Buscar obra, pedido o tablero" aria-label="Buscar obra, pedido o tablero"></div>
+    <div class="seg" data-choice id="fase"></div>
+  </section>
+  <div id="obras" class="col" style="gap:20px" aria-label="Obras con pedidos"></div>
+  <section class="card" id="sinres" hidden><div class="empty"><div class="t">Sin resultados</div><div class="d">Ningún pedido coincide con la búsqueda o la fase elegida.</div></div></section>
+  <section class="card" id="vacio" hidden><div class="empty"><span class="icon-tile"><span data-i="package"></span></span><div class="t">Todavía no hiciste pedidos</div>
+    <div class="d">Al confirmar el pedido desde la cotización se genera uno por proveedor, y su estado se sigue acá. Asignás cada material al distribuidor que preferís, por precio o por plazo de entrega.</div>
+    <button class="btn btn-primary mt-8" data-href="d-cotizacion.html">Ir a la cotización</button></div></section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const { $, money } = App;
+  const LBL = { AWAITING: 'Esperando oferta', DECIDE: 'Para decidir', ACCEPTED: 'Aceptado', PARTIAL: 'Aceptado en parte', REJECTED: 'Rechazado' };
+  const PHASE = { AWAITING: 'proveedor', DECIDE: 'vos', ACCEPTED: 'listas', PARTIAL: 'listas', REJECTED: 'cerrados' };
+  const obras = [
+    { p: 'Edificio Central Torre A', id: 'OC-1042', date: '12/12/2026', boards: 'TG-Principal, TS-Servicios y 4 más', ps: [['patagonica', 'AWAITING', 3, 1014340, 'Vence el 15/12'], ['litoral', 'DECIDE', 6, 1804150, 'Oferta recibida hoy'], ['centro', 'DECIDE', 10, 6149670, 'Oferta recibida ayer']] },
+    { p: 'Escuela Técnica N.º 4 — Talleres', id: 'OC-1024', date: '05/12/2026', boards: 'TG-Talleres, TS-Aulas', ps: [['patagonica', 'ACCEPTED', 11, 1984300, 'Entrega en obra el 18/12'], ['andina', 'PARTIAL', 4, 612800, '3 de 4 líneas aceptadas']] },
+    { p: 'Hotel Costanera — Cocinas', id: 'OC-0997', date: '21/11/2026', boards: 'TS-Cocina', ps: [['litoral', 'REJECTED', 5, 482300, 'Sin stock en materiales principales'], ['centro', 'ACCEPTED', 5, 455900, 'Retiro en depósito']] }];
+  let fase = Q('fase') || 'todas';
+  const all = obras.flatMap(o => o.ps);
+  const cnt = k => all.filter(x => k === 'todas' || PHASE[x[1]] === k).length;
+  $('#kpis').innerHTML = [['Te toca a vos', 'vos', 'Ofertas para aceptar o rechazar'], ['Le toca al proveedor', 'proveedor', 'Esperando su oferta'], ['Listas para presupuesto', 'listas', 'Aceptadas total o en parte'], ['Cerrados', 'cerrados', 'Rechazados o vencidos']]
+    .map(([t, k, d]) => `<div class="kpi" style="cursor:pointer" data-k="${k}"><div class="k">${t}</div><div class="v">${cnt(k)}</div><div class="d">${d}</div></div>`).join('');
+  function render() {
+    const empty = Q('estado') === 'vacio';
+    $('#vacio').hidden = !empty; $('#obras').hidden = empty;
+    $('#fase').innerHTML = [['todas', 'Todas'], ['vos', 'Te toca a vos'], ['proveedor', 'Le toca al proveedor'], ['listas', 'Listas'], ['cerrados', 'Cerrados']].map(([v, t]) => `<button data-v="${v}" class="${fase === v ? 'on' : ''}">${t} <span class="count">${cnt(v)}</span></button>`).join('');
+    if (empty) { $('#sinres').hidden = true; return App.report(); }
+    const q = $('#q').value.toLowerCase();
+    const html = obras.map(o => {
+      const ps = o.ps.filter(x => (fase === 'todas' || PHASE[x[1]] === fase) && (!q || (o.p + o.id + o.boards + L.suppliers.find(s => s.id === x[0]).name).toLowerCase().includes(q)));
+      if (!ps.length) return '';
+      return `<section class="card"><div class="obra-h"><span class="icon-tile">${I('folder-kanban')}</span><div class="grow"><div class="b">${o.p}</div><div class="xs muted">${o.id} · enviado el ${o.date} · ${o.boards}</div></div>
+        <button class="btn btn-outline btn-sm" data-href="d-presupuesto.html">${I('receipt')}Presupuesto</button></div>
+        ${ps.map(([sid, st, n, t, note]) => { const s = L.suppliers.find(x => x.id === sid); return `<div class="prov" data-href="d-pedido-proveedores.html?proveedor=${sid}&estado=${st.toLowerCase()}"><span class="av sq soft">${s.short.slice(0, 2).toUpperCase()}</span>
+          <div><div class="b">${s.name}</div><div class="xs muted">${s.city}</div></div><div class="sm">${n} materiales</div><div class="b">${money(t)}</div>
+          <div><span class="badge st-${st}">${LBL[st]}</span><div class="xs muted mt-4">${note}</div></div>
+          <div class="right">${st === 'DECIDE' ? '<span class="btn btn-primary btn-sm">Decidir</span>' : '<span class="link sm">Ver pedido</span>'}</div></div>`; }).join('')}</section>`;
+    }).join('');
+    $('#obras').innerHTML = html; $('#sinres').hidden = !!html;
+    App.report();
+  }
+  $('#fase').addEventListener('choice', e => { fase = e.detail; render(); });
+  $('#kpis').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) { fase = k.dataset.k; render(); } });
+  $('#q').addEventListener('input', render);
+  render(); App.icons();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+/* Tokens copiados de front/src/styles/index.css, surface.css y landing.css (rama dev).
+   Inter Variable y JetBrains Mono, igual que la app (acá por Google Fonts). */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..850&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+  --sans: 'Inter', 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --background: #F4F4FC;
+  --foreground: #000000;
+  --text-h: #08060d;
+  --card: #ffffff;
+  --code-bg: #f4f3ec;
+
+  --primary: #0058BE;
+  --primary-foreground: #ffffff;
+  --primary-10: rgba(0, 88, 190, .10);
+  --primary-15: rgba(0, 88, 190, .15);
+  --secondary-100: #E2E5EC;
+  --secondary-400: #CDD2DC;
+  --secondary-600: #AEB6C4;
+
+  --muted: #f5f5f5;               /* oklch(0.97 0 0) */
+  --muted-foreground: #525252;    /* oklch(0.42 0 0) */
+  --accent: #f5f5f5;
+  --border: #E2E5EC;
+  --border-70: rgba(226, 229, 236, .7);
+  --input: #e5e5e5;               /* oklch(0.922 0 0) */
+  --ring: #0058BE;
+
+  --destructive: #d4183d;         /* oklch(0.55 0.23 27.325) */
+  --success: #00996b;             /* oklch(0.596 0.145 163.2) */
+  --success-foreground: #00704f;  /* oklch(0.432 0.095 166.9) */
+  --warning: #f59e0b;             /* oklch(0.769 0.188 70.08) */
+  --warning-foreground: #973c00;  /* oklch(0.473 0.137 46.2) */
+  --warning-solid-foreground: #3b2a0c;
+  --warning-surface: #fffbea;
+  --warning-surface-hover: #fef3c0;
+  --green-500: #16A34A;
+  --red-500: #ec4a46;
+
+  --chart-1: #1c5fd0;
+  --chart-2: #2aa79d;
+  --chart-3: #e8a82a;
+  --chart-4: #9a5ad6;
+  --chart-5: #7a8597;
+
+  --radius: 0.625rem;
+  --sidebar-secondary-foreground: #424754;
+
+  --landing-ink: #f6f7fc;
+  --landing-wire: #e2e5ee;
+  --landing-wire-strong: #c9cfdd;
+  --landing-paper: #0b0d12;
+  --landing-paper-muted: #545a66;
+  --landing-volt: #0058be;
+  --landing-celeste: #0a4285;
+  --landing-copper: #b45309;
+  --landing-live: #d92d20;
+  --landing-detect: #16a34a;
+  --landing-volt-soft: #e5eefb;
+  --landing-celeste-soft: #e0e9f6;
+  --landing-copper-soft: #fdf3e7;
+  --landing-gradient: linear-gradient(100deg, #0058be 0%, #04407f 100%);
+  --landing-shadow: 0 24px 60px -28px rgb(0 60 130 / 0.3);
+  --landing-cta-shadow: 0 12px 30px -12px rgb(4 64 127 / 0.55);
+  --landing-cta-shadow-hover: 0 18px 40px -12px rgb(4 64 127 / 0.75);
+
+  --shadow-surface: 0 24px 60px -44px rgba(0, 88, 190, .40);
+  --shadow-surface-raised: 0 24px 60px -40px rgba(0, 88, 190, .40);
+  --shadow-float: 0 24px 60px -28px rgb(0 60 130 / .45), 0 6px 16px -8px rgb(0 0 0 / .12);
+  --shadow-selected: 0 1px 2px rgb(0 0 0 / .06), 0 10px 24px -12px rgba(0, 88, 190, .45);
+}

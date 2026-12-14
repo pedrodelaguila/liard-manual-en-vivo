@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Contacto del cliente · liard</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body data-role="supplier" data-active="solicitudes">
+<div id="page" class="page narrow">
+  <div><button class="back" data-href="d-prov-solicitud.html?estado=aceptada"><span data-i="arrow-l"></span>Volver a la solicitud</button></div>
+  <div class="ph"><h1 class="headline" style="font-size:1.5rem;margin:0">Contacto del cliente</h1><p class="muted" style="margin:4px 0 0">Solicitud OC-1042 · Edificio Central Torre A · ganada el 13/12/2026</p></div>
+  <section class="card pad" id="ok">
+    <div class="row"><span class="av" style="width:56px;height:56px">MS</span><div><div class="b lg">Martina Sosa</div><div class="sm muted">Jefa de proyectos · Tableros del Sur SA</div></div></div>
+    <div class="g2 grid mt-24">
+      <div class="list-row"><span data-i="mail"></span><div class="grow"><div class="xs muted">Correo</div><div class="b">martina.sosa@tablerosdelsur.example</div></div><button class="btn btn-ghost btn-icon" aria-label="Copiar correo" data-toast="Correo copiado."><span data-i="copy"></span></button></div>
+      <div class="list-row"><span data-i="phone"></span><div class="grow"><div class="xs muted">Teléfono</div><div class="b">+54 341 555 0147</div></div><button class="btn btn-ghost btn-icon" aria-label="Copiar teléfono" data-toast="Teléfono copiado."><span data-i="copy"></span></button></div>
+      <div class="list-row"><span data-i="building"></span><div class="grow"><div class="xs muted">Empresa</div><div class="b">Tableros del Sur SA · CUIT 30-71234567-9</div></div></div>
+      <div class="list-row"><span data-i="map-pin"></span><div class="grow"><div class="xs muted">Entrega</div><div class="b">En obra · Rosario, Santa Fe</div></div></div>
+    </div>
+    <div class="note info mt-24"><span data-i="info"></span><span>Coordiná la entrega y la factura directamente con el cliente. LIARD no cobra ni intermedia la compra.</span></div>
+  </section>
+  <section class="card" id="no" hidden><div class="empty"><span class="icon-tile"><span data-i="lock"></span></span><div class="t">Contacto todavía no habilitado</div><div class="d">Los datos del comprador se comparten cuando acepta tu oferta. El comprador todavía no aceptó tu oferta. Actualizá la pantalla para ver su estado real.</div><button class="btn btn-outline mt-8" data-href="d-prov-solicitud.html?estado=enviada">Ver la solicitud</button></div></section>
+  <section class="card" id="baja" hidden><div class="empty"><span class="icon-tile"><span data-i="user"></span></span><div class="t">Sin datos de contacto</div><div class="d">El cliente dio de baja su cuenta y sus datos de contacto se borraron.</div></div></section>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const e = Q('estado'), $ = App.$;
+  if (e === 'no-habilitado' || e === 'baja') { $('#ok').hidden = true; $(e === 'baja' ? '#baja' : '#no').hidden = false; }
+  App.icons();
+})();
+</script>
+</body>
+</html>
